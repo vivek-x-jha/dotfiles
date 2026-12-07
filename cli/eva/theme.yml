@@ -680,10 +680,6 @@ filenames:
       style:
         foreground: red
 
-  patch-zsh-autocomplete:
-    icon:
-      glyph: "󰊕"
-
   pi.bash:
     filename:
       foreground: brightcyan

@@ -47,7 +47,6 @@ local devicons_config = {
     ['l'] = { icon = icons.command, name = 'l', color = thm.white },
     ['list-256'] = { icon = icons.command, name = 'list-256', color = thm.white },
     ['list-colors'] = { icon = icons.command, name = 'list-colors', color = thm.white },
-    ['patch-zsh-autocomplete'] = { icon = icons.command, name = 'patch-zsh-autocomplete', color = thm.white },
     ['t'] = { icon = icons.command, name = 't', color = thm.white },
     ['take'] = { icon = icons.command, name = 'take', color = thm.white },
     ['interactive'] = { icon = icons.shell, name = 'interactive', color = thm.white },

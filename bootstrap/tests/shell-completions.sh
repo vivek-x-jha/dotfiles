@@ -206,9 +206,6 @@ CURRENT=2 PREFIX=pro
 _dotfiles-functions
 [[ $delegated == directories ]]
 
-service=patch-zsh-autocomplete
-_dotfiles-functions
-[[ ${specs[1]} == *'apply --apply reverse --reverse -R -h --help'* ]]
 _update-tools
 [[ ${(j: :)specs} == *'--icons-dir['* && ${(j: :)specs} != *'--icons-dir='* ]]
 [[ ${specs[1]} == : ]] # The parser does not accept stacked flags such as -ni.

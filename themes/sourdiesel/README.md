@@ -72,7 +72,7 @@ hand-authored and are checked against this inventory by `./bootstrap.sh --check`
 | `blue` | 2 · filekinds.directory, size.number_huge | — |
 | `magenta` | 28 · filenames..blerc.filename, filenames..blerc.icon.style | 24 · config, index.html |
 | `cyan` | 22 · filekinds.socket, size.number_kilo | 32 · sourdiesel, sourdiesel.json |
-| `white` | 14 · filenames.allowed_signers.filename, filenames.allow… | 38 · sh, js |
+| `white` | 14 · filenames.allowed_signers.filename, filenames.allow… | 37 · sh, js |
 | `brightblack` | 70 · users.user_you, users.group_yours | 37 · .gitkeep, .hushlogin |
 | `brightred` | 8 · users.user_root, users.group_root | 5 · patch, .env |
 | `brightgreen` | — | — |
@@ -153,13 +153,13 @@ hand-authored and are checked against this inventory by `./bootstrap.sh --check`
 
 </details>
 
-<details><summary>web-devicons: 278 colored mappings</summary>
+<details><summary>web-devicons: 277 colored mappings</summary>
 
 - `black` (26): `.editorconfig`, `.gitattributes`, `.gitignore`, `.luarc.json`, `.python-version`, `.shellcheckrc`, `.state.itermexport`, `.vale.ini`, `_update-notifier-last-checked`, `CODEOWNERS`, `conf`, `id_ed25519.pub`, `ini`, `json`, `jsonc`, `jsonl`, `session_index.jsonl`, `toml`, `tsconfig.app.json`, `tsconfig.json`, `tsconfig.node.json`, `txt`, `vercel.json`, `xml`, `yaml`, `yml`
 - `red` (15): `.bash_history`, `.histfile`, `.history`, `.mycli_history`, `.mysql_history`, `.python_history`, `.zsh_history`, `btop.log`, `CACHEDIR.TAG`, `hist`, `histfile`, `history`, `history.jsonl`, `lesshst`, `log`
 - `magenta` (24): `.bash_profile`, `.bashrc`, `.blerc`, `.p10k.zsh`, `.zprofile`, `.zshenv`, `.zshrc`, `agent.toml`, `btop.conf`, `config`, `config.toml`, `config.yml`, `env`, `extensions.json`, `index.html`, `init.lua`, `karabiner.json`, `main.py`, `matplotlibrc`, `npmrc`, `settings.json`, `starship.toml`, `tmux.conf`, `wezterm.lua`
 - `cyan` (32): `.sock`, `.socket`, `.sqlite`, `.sqlite-shm`, `.sqlite-wal`, `avif`, `csv`, `gif`, `heic`, `heif`, `icns`, `jpeg`, `jpg`, `png`, `secrets`, `sock`, `socket`, `sourdiesel`, `sourdiesel.json`, `sourdiesel.lua`, `sourdiesel.terminal`, `sourdiesel.toml`, `sqlite`, `sqlite-shm`, `sqlite-wal`, `sqlite3`, `svg`, `terminal`, `theme`, `theme.yml`, `tmtheme`, `webp`
-- `white` (38): `.zstyle`, `1password`, `aliases`, `allowed_signers`, `auth.key.pub`, `cheatsheet`, `config.sh`, `css`, `edit-all`, `eslint.config.js`, `glg`, `html`, `identity`, `interactive`, `js`, `known_hosts`, `l`, `list-256`, `list-colors`, `patch-zsh-autocomplete`, `profile`, `rs`, `scpt`, `sh`, `signing.key.pub`, `ssh-agent`, `t`, `take`, `test.js`, `test.ts`, `test.tsx`, `ts`, `tsx`, `update-icons`, `update-tools`, `vim`, `vite.config.js`, `vite.config.ts`
+- `white` (37): `.zstyle`, `1password`, `aliases`, `allowed_signers`, `auth.key.pub`, `cheatsheet`, `config.sh`, `css`, `edit-all`, `eslint.config.js`, `glg`, `html`, `identity`, `interactive`, `js`, `known_hosts`, `l`, `list-256`, `list-colors`, `profile`, `rs`, `scpt`, `sh`, `signing.key.pub`, `ssh-agent`, `t`, `take`, `test.js`, `test.ts`, `test.tsx`, `ts`, `tsx`, `update-icons`, `update-tools`, `vim`, `vite.config.js`, `vite.config.ts`
 - `brightblack` (37): `.DS_Store`, `.file`, `.gitkeep`, `.hushlogin`, `.localized`, `.netrwhist`, `dat`, `icon\r`, `main.shada`, `main.shada.tmp.a`, `main.shada.tmp.b`, `main.shada.tmp.c`, `main.shada.tmp.d`, `main.shada.tmp.e`, `main.shada.tmp.f`, `main.shada.tmp.g`, `main.shada.tmp.h`, `main.shada.tmp.i`, `main.shada.tmp.j`, `main.shada.tmp.k`, `main.shada.tmp.l`, `main.shada.tmp.m`, `main.shada.tmp.n`, `main.shada.tmp.o`, `main.shada.tmp.p`, `main.shada.tmp.q`, `main.shada.tmp.r`, `main.shada.tmp.s`, `main.shada.tmp.t`, `main.shada.tmp.u`, `main.shada.tmp.v`, `main.shada.tmp.w`, `main.shada.tmp.x`, `main.shada.tmp.y`, `main.shada.tmp.z`, `session.vim`, `shada`
 - `brightred` (5): `.env`, `auth.key`, `id_ed25519`, `patch`, `signing.key`
 - `brightyellow` (7): `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `LICENSE`, `md`, `README.md`, `SECURITY.md`

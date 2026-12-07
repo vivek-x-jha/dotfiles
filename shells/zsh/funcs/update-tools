@@ -284,12 +284,8 @@ fi
 
 ((update_zsh)) && {
   notify 'UPDATE ZSH PLUGINS'
-  logg -c 'patch-zsh-autocomplete reverse' 2>/dev/null ||
-    logg -w 'ZSH-AUTOCOMPLETE LOCAL OVERRIDES REVERSE FAILED'
   logg -c 'zap update all' 2>/dev/null ||
     logg -w 'ZSH PLUGINS UPDATE FAILED'
-  logg -c 'patch-zsh-autocomplete apply' 2>/dev/null ||
-    logg -w 'ZSH-AUTOCOMPLETE LOCAL OVERRIDES FAILED'
 }
 
 ((update_herdr)) && {
