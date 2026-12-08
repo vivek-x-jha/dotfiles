@@ -91,8 +91,6 @@ check_bootstrap() {
   check_path "$BOOTSTRAP_ROOT/manifests/Brewfile.personal"
   check_path "$BOOTSTRAP_ROOT/manifests/Brewfile.rust"
   check_path "$BOOTSTRAP_ROOT/manifests/Brewfile.1password"
-  check_path "$BOOTSTRAP_ROOT/manifests/apt-packages.txt"
-  check_path "$BOOTSTRAP_ROOT/manifests/dnf-packages.txt"
   check_path "$BOOTSTRAP_ROOT/bootstrap/defaults.env"
   check_path "$BOOTSTRAP_ROOT/docs/known-issues.md"
   check_path "$BOOTSTRAP_ROOT/docs/agent-memory.md"
@@ -186,9 +184,6 @@ check_bootstrap() {
 doctor_bootstrap() {
   local status=0
   local expected=''
-  local actual=''
-  local skill_dir=''
-  local skill_name=''
   local brew_prefix=''
 
   notify 'DOCTOR BOOTSTRAP'
@@ -232,17 +227,12 @@ doctor_bootstrap() {
   }
 
   doctor_symlink() {
-    local link="$1"
-    local target="$2"
+    local target="$1"
+    local link="$2"
     local required="${3:-required}"
-    local actual_real=''
-    local target_real=''
+    local actual
 
-    case "$target" in
-    *'.dotfiles/'*) target="$BOOTSTRAP_ROOT/${target#*.dotfiles/}" ;;
-    esac
-
-    if [[ ! -L $link ]]; then
+    if [[ ! -L $link || ! -e $link ]]; then
       [[ $required == required ]] && doctor_fail "missing symlink: $(pretty_path "$link")" && return
       doctor_warn "optional symlink missing: $(pretty_path "$link")"
       return
@@ -252,21 +242,10 @@ doctor_bootstrap() {
       doctor_fail "unreadable symlink: $(pretty_path "$link")"
       return
     }
-    actual="${actual%/}"
-
-    if [[ $actual == "$target" ]]; then
+    [[ $target == /* ]] || target="${link%/*}/$target"
+    if [[ $link -ef $target ]]; then
       doctor_ok "symlink: $(pretty_path "$link") -> $target"
       return
-    fi
-
-    if command -v realpath &>/dev/null; then
-      actual_real=$(realpath "$link" 2>/dev/null || true)
-      target_real=$(cd "$(dirname "$link")" && realpath "$target" 2>/dev/null || true)
-
-      if [[ -n $actual_real && $actual_real == "$target_real" ]]; then
-        doctor_ok "symlink: $(pretty_path "$link") -> $target"
-        return
-      fi
     fi
 
     [[ $required == required ]] && doctor_fail "symlink target mismatch: $(pretty_path "$link") -> $actual (expected $target)" && return
@@ -291,74 +270,23 @@ doctor_bootstrap() {
   logg -i "XDG_STATE_HOME=$(pretty_path "$XDG_STATE_HOME")"
 
   doctor_dir "$XDG_CONFIG_HOME"
-  doctor_dir "$XDG_CACHE_HOME"
   doctor_dir "$XDG_DATA_HOME"
   doctor_dir "$XDG_STATE_HOME"
-  doctor_dir "$XDG_CACHE_HOME/npm"
-  doctor_dir "$XDG_STATE_HOME/bash"
-  doctor_dir "$XDG_STATE_HOME/codex"
-  doctor_dir "$XDG_STATE_HOME/jupyter/runtime"
-  doctor_dir "$XDG_STATE_HOME/less"
-  doctor_dir "$XDG_STATE_HOME/mycli"
-  doctor_dir "$XDG_STATE_HOME/mysql"
-  doctor_dir "$XDG_STATE_HOME/pi/agent"
-  doctor_dir "$XDG_STATE_HOME/pi/agent/extensions"
-  doctor_dir "$XDG_STATE_HOME/pi/agent/prompts"
-  doctor_dir "$XDG_STATE_HOME/pi/agent/themes"
-  doctor_dir "$XDG_STATE_HOME/python"
-  doctor_dir "$XDG_STATE_HOME/ipython"
-  doctor_dir "$XDG_STATE_HOME/zsh"
-  doctor_dir "$XDG_CONFIG_HOME/claude"
-  doctor_dir "$XDG_CONFIG_HOME/herdr"
-  doctor_dir "$XDG_CONFIG_HOME/jupyter"
   doctor_dir "$XDG_CONFIG_HOME/npm"
-  doctor_dir "$XDG_CONFIG_HOME/ponytail"
-  doctor_dir "$XDG_DATA_HOME/jupyter"
-  doctor_dir "$XDG_DATA_HOME/zsh"
-  doctor_dir "$XDG_DATA_HOME/vscode"
-  if [[ $OS_TYPE == macos ]]; then
-    doctor_dir "$XDG_DATA_HOME/vscode/shared-data"
-    doctor_dir "$XDG_DATA_HOME/vscode/user-data"
-  fi
+  for_each_managed_dir doctor_dir
   doctor_file "$XDG_STATE_HOME/codex/config.toml"
-  doctor_symlink "$XDG_CONFIG_HOME/claude/CLAUDE.md" ../../.dotfiles/ai/AGENTS.md
-  doctor_symlink "$XDG_STATE_HOME/codex/AGENTS.md" ../../../.dotfiles/ai/AGENTS.md
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/AGENTS.md" ../../../../.dotfiles/ai/AGENTS.md
-
-  doctor_symlink "$XDG_CONFIG_HOME/atuin" ../.dotfiles/cli/atuin
-  doctor_symlink "$XDG_CONFIG_HOME/bat" ../.dotfiles/cli/bat
-  doctor_symlink "$XDG_CONFIG_HOME/btop" ../.dotfiles/cli/btop
-  doctor_symlink "$XDG_CONFIG_HOME/herdr/config.toml" ../../.dotfiles/ai/herdr/config.toml
-  doctor_symlink "$HOME/.local/bin/herdr-codex-title-watch" ../../.dotfiles/ai/herdr/scripts/herdr-codex-title-watch
-  doctor_symlink "$XDG_CONFIG_HOME/dust" ../.dotfiles/cli/dust
-  doctor_symlink "$XDG_CONFIG_HOME/eva" ../.dotfiles/cli/eva
-  doctor_symlink "$XDG_CONFIG_HOME/fzf" ../.dotfiles/cli/fzf
-  doctor_symlink "$XDG_CONFIG_HOME/gh" ../.dotfiles/cli/gh
+  for_each_managed_symlink doctor_symlink
   if [[ -L $XDG_CONFIG_HOME/git ]] \
     && [[ $(bootstrap_realpath "$XDG_CONFIG_HOME/git" || true) == "$BOOTSTRAP_ROOT/auth/git" ]]; then
     doctor_warn 'legacy Git directory symlink detected; the next symlink/bootstrap run will migrate it safely'
   else
     doctor_dir "$XDG_CONFIG_HOME/git"
     doctor_file "$XDG_CONFIG_HOME/git/config"
-    doctor_symlink "$XDG_CONFIG_HOME/git/themes/sourdiesel" "$BOOTSTRAP_ROOT/auth/git/themes/sourdiesel"
+    doctor_symlink "$BOOTSTRAP_ROOT/auth/git/themes/sourdiesel" "$XDG_CONFIG_HOME/git/themes/sourdiesel"
   fi
-  doctor_symlink "$XDG_CONFIG_HOME/mycli" ../.dotfiles/cli/mycli
   doctor_file "$XDG_CONFIG_HOME/ponytail/config.json"
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/keybindings.json" ../../../../.dotfiles/ai/pi/keybindings.json
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/models.json" ../../../../.dotfiles/ai/pi/models.json
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/extensions/handoff-alias.ts" ../../../../../.dotfiles/ai/pi/extensions/handoff-alias.ts
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/extensions/herdr-agent-state.ts" ../../../../../.dotfiles/ai/pi/extensions/herdr-agent-state.ts
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/extensions/statusline.ts" ../../../../../.dotfiles/ai/pi/extensions/statusline.ts
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/extensions/thread-title.ts" ../../../../../.dotfiles/ai/pi/extensions/thread-title.ts
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/extensions/tsconfig.json" ../../../../../.dotfiles/ai/pi/extensions/tsconfig.json
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/extensions/web-search.ts" ../../../../../.dotfiles/ai/pi/extensions/web-search.ts
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/prompts/ship.md" ../../../../../.dotfiles/ai/pi/prompts/ship.md
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/skills/handoff" ../../../../../.dotfiles/ai/pi/skills/handoff
-  doctor_symlink "$XDG_STATE_HOME/pi/agent/themes/sourdiesel.json" ../../../../../.dotfiles/ai/pi/themes/sourdiesel.json
-  doctor_symlink "$XDG_CONFIG_HOME/nvim" ../.dotfiles/editors/nvim
-  doctor_symlink "$XDG_CONFIG_HOME/shells" ../.dotfiles/shells
-  doctor_symlink "$XDG_CONFIG_HOME/shells/zsh/.zshenv" ../env
-  doctor_symlink "$XDG_CONFIG_HOME/shells/zsh/.zprofile" ../profile
+  doctor_symlink ../env "$XDG_CONFIG_HOME/shells/zsh/.zshenv"
+  doctor_symlink ../profile "$XDG_CONFIG_HOME/shells/zsh/.zprofile"
   if [[ -L $XDG_CONFIG_HOME/ssh ]] \
     && [[ $(bootstrap_realpath "$XDG_CONFIG_HOME/ssh" || true) == "$BOOTSTRAP_ROOT/auth/ssh" ]]; then
     doctor_warn 'legacy SSH directory symlink detected; the next symlink/bootstrap run will migrate it safely'
@@ -372,42 +300,17 @@ doctor_bootstrap() {
     fi
     doctor_file "$XDG_CONFIG_HOME/ssh/known_hosts"
   fi
-  doctor_symlink "$XDG_CONFIG_HOME/tmux" ../.dotfiles/terminals/tmux
-  doctor_symlink "$XDG_CONFIG_HOME/wezterm" ../.dotfiles/terminals/wezterm
-  doctor_symlink "$XDG_CONFIG_HOME/claude/settings.json" ../../.dotfiles/ai/claude-code/settings.json
-  for skill_dir in "$BOOTSTRAP_ROOT/ai/codex/skills"/*; do
-    [[ -d $skill_dir && -f $skill_dir/SKILL.md ]] || continue
-    skill_name="${skill_dir##*/}"
-    bootstrap_codex_skill_enabled "$skill_name" || continue
-    doctor_symlink \
-      "$XDG_STATE_HOME/codex/skills/$skill_name" \
-      "../../../../.dotfiles/ai/codex/skills/$skill_name"
-  done
-  doctor_symlink "$XDG_CONFIG_HOME/starship.toml" shells/starship.toml
-  doctor_symlink "$HOME/.codex" .local/state/codex
-  doctor_symlink "$HOME/.vscode" .local/share/vscode
-  doctor_symlink "$HOME/.bash_profile" .config/shells/bash/.bash_profile
-  doctor_symlink "$HOME/.bashrc" .config/shells/bash/.bashrc
-  doctor_symlink "$HOME/.zshenv" .config/shells/env
 
-  if [[ $OS_TYPE == macos ]]; then
-    doctor_symlink "$XDG_CONFIG_HOME/hammerspoon" ../.dotfiles/apps/hammerspoon optional
-    doctor_symlink "$XDG_CONFIG_HOME/karabiner" ../.dotfiles/apps/karabiner optional
-    doctor_symlink "$XDG_DATA_HOME/vscode/user-data/User/settings.json" "$BOOTSTRAP_ROOT/editors/vscode/settings.json" optional
-    doctor_symlink "$HOME/Library/LaunchAgents/com.mubuntu.xdg-environment.plist" "$BOOTSTRAP_ROOT/launchd/com.mubuntu.xdg-environment.plist"
-    if command -v cliproxyapi &>/dev/null && command -v brew &>/dev/null; then
-      brew_prefix=$(brew --prefix)
-      doctor_symlink "$brew_prefix/etc/cliproxyapi.conf" "$BOOTSTRAP_ROOT/ai/cliproxyapi/config.yaml"
-    fi
-  else
-    doctor_symlink "$XDG_CONFIG_HOME/Code/User/settings.json" ../../../.dotfiles/editors/vscode/settings.json optional
+  if command -v cliproxyapi &>/dev/null && command -v brew &>/dev/null; then
+    brew_prefix=$(brew --prefix)
+    doctor_symlink "$BOOTSTRAP_ROOT/ai/cliproxyapi/config.yaml" "$brew_prefix/etc/cliproxyapi.conf"
   fi
 
   if ((FORCE_1PASSWORD)); then
     doctor_cmd op required
     doctor_dir "$XDG_CONFIG_HOME/1Password/ssh"
     doctor_file "$XDG_CONFIG_HOME/1Password/ssh/agent.toml"
-    doctor_symlink "$XDG_CONFIG_HOME/ssh/identity.conf" "$BOOTSTRAP_ROOT/auth/ssh/identities/1password"
+    doctor_symlink "$BOOTSTRAP_ROOT/auth/ssh/identities/1password" "$XDG_CONFIG_HOME/ssh/identity.conf"
   else
     doctor_cmd op optional
     [[ -e $XDG_CONFIG_HOME/1Password/ssh/agent.toml ]] \
@@ -417,7 +320,7 @@ doctor_bootstrap() {
   doctor_cmd git
   doctor_cmd bash
   doctor_cmd zsh
-  doctor_cmd "$PKG_MGR"
+  doctor_cmd brew
   doctor_cmd eva optional
   doctor_cmd fzf optional
   doctor_cmd rg optional
@@ -432,7 +335,6 @@ doctor_bootstrap() {
   doctor_cmd cargo optional
 
   doctor_file "$XDG_CONFIG_HOME/atuin/config.toml"
-  doctor_symlink "$XDG_CONFIG_HOME/zsh-patina" ../.dotfiles/cli/zsh-patina
   doctor_file "$XDG_CONFIG_HOME/zsh-patina/config.toml"
   doctor_file "$XDG_CONFIG_HOME/git/themes/sourdiesel"
   command -v atuin &>/dev/null && {

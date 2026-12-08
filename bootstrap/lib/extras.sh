@@ -137,7 +137,7 @@ EOF
 change_shell_default() {
   local shell_paths=()
 
-  if [[ $OS_TYPE == macos ]] && require brew; then
+  if require brew; then
     shell_paths=("$(brew --prefix)/bin/bash" "$(brew --prefix)/bin/zsh")
   else
 
@@ -169,13 +169,8 @@ change_shell_default() {
 }
 
 configure_hammerspoon() {
-  [[ $OS_TYPE == macos ]] || {
-    logg -w "Skipping Hammerspoon configuration on $DISTRO"
-    return
-  }
-
   run "defaults write org.hammerspoon.Hammerspoon MJConfigFile \"$XDG_CONFIG_HOME/hammerspoon/init.lua\" 2>/dev/null" || {
-    logg -w "Hammerspoon configuration skipped on $DISTRO. Configure your window manager manually."
+    logg -w 'Hammerspoon configuration skipped.'
     return
   }
 

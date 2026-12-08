@@ -68,4 +68,16 @@ fi
 grep -q preserve "$FIXTURE/non-repository/local.txt"
 grep -q 'already exists but is not a Git checkout' "$FIXTURE/nonrepo.log"
 
-printf 'ok: shallow clone and non-destructive existing checkout reuse\n'
+printf '#!/bin/sh\necho Linux\n' >"$FIXTURE/fake-bin/uname"
+chmod +x "$FIXTURE/fake-bin/uname"
+for entry in install.sh bootstrap.sh; do
+  if PATH="$FIXTURE/fake-bin:$PATH" HOME="$FIXTURE/unsupported" \
+    "$ROOT/$entry" >"$FIXTURE/unsupported.log" 2>&1; then
+    printf '%s unexpectedly accepted Linux\n' "$entry" >&2
+    exit 1
+  fi
+  grep -q 'macOS only' "$FIXTURE/unsupported.log"
+  [[ ! -e $FIXTURE/unsupported ]]
+done
+
+printf 'ok: macOS guard, shallow clone and non-destructive existing checkout reuse\n'

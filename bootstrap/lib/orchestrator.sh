@@ -28,16 +28,11 @@ bootstrap_target_dependencies() {
   codex) printf '%s\n' symlinks ;;
   git) printf '%s\n' env symlinks ;;
   shell-plugins) printf '%s\n' symlinks ;;
-  atuin)
-    printf '%s\n' packages
-    [[ ${PKG_MGR:-} == brew ]] || printf '%s\n' rust
-    printf '%s\n' env symlinks
-    ;;
+  atuin) printf '%s\n' packages env symlinks ;;
   bat) printf '%s\n' packages symlinks ;;
   hammerspoon) printf '%s\n' packages symlinks ;;
   rust) printf '%s\n' packages ;;
   ide) printf '%s\n' packages rust symlinks ;;
-  gh) printf '%s\n' packages ;;
   esac
 }
 
@@ -173,7 +168,6 @@ run_bootstrap_target() {
     install_package_sets
     ;;
   fzf) install_fzf ;;
-  gh) install_gh ;;
   env | environment) collect_environment ;;
   symlinks | links) create_symlinks ;;
   codex) configure_codex_phase ;;

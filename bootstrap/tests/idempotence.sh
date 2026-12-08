@@ -7,7 +7,14 @@ LOG_ONE="$FIXTURE/first.log"
 LOG_TWO="$FIXTURE/second.log"
 trap 'rm -rf "$FIXTURE"' EXIT
 
-mkdir -p "$FIXTURE/home/.config/nvim"
+# A temporary HOME alone doesn't isolate links under `brew --prefix`.
+mkdir -p "$FIXTURE/bin" "$FIXTURE/home/.config/nvim"
+cat >"$FIXTURE/bin/brew" <<EOF
+#!/bin/sh
+case "\$1" in --prefix) printf '%s\n' "$FIXTURE/brew";; shellenv) :;; *) exit 1;; esac
+EOF
+chmod +x "$FIXTURE/bin/brew"
+export PATH="$FIXTURE/bin:$PATH"
 printf 'preserve bashrc\n' >"$FIXTURE/home/.bashrc"
 printf 'preserve nvim\n' >"$FIXTURE/home/.config/nvim/local.txt"
 ln -s "$ROOT/auth/git" "$FIXTURE/home/.config/git"
@@ -18,12 +25,12 @@ printf 'Include %s\nHost example.invalid\n  User preserve-me\n' \
 run_fixture() {
   env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME \
     HOME="$FIXTURE/home" USER=bootstrap-test \
-    "$ROOT/bootstrap.sh" --partial --only symlinks >"$1" 2>&1
+    "$ROOT/bootstrap.sh" "$@"
 }
 
-run_fixture "$LOG_ONE"
+run_fixture --only symlinks >"$LOG_ONE" 2>&1
 printf '{"defaultMode":"lite"}\n' >"$FIXTURE/home/.config/ponytail/config.json"
-run_fixture "$LOG_TWO"
+run_fixture --only symlinks >"$LOG_TWO" 2>&1
 
 mkdir -p "$FIXTURE/clean-home"
 env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME \
@@ -35,6 +42,7 @@ if grep -q '\[ERROR\]' "$FIXTURE/clean-dry-run.log"; then
   exit 1
 fi
 
+[[ $(readlink "$FIXTURE/brew/etc/cliproxyapi.conf") == "$ROOT/ai/cliproxyapi/config.yaml" ]]
 [[ $(readlink "$FIXTURE/home/.bashrc") == "$ROOT/shells/bash/.bashrc" ]]
 [[ $(readlink "$FIXTURE/home/.config/nvim") == "$ROOT/editors/nvim" ]]
 [[ $(readlink "$FIXTURE/home/.local/state/pi/agent/keybindings.json") == "$ROOT/ai/pi/keybindings.json" ]]
@@ -51,14 +59,31 @@ grep -Fxq "$ROOT/auth/git/base" < <(git config --file "$FIXTURE/home/.config/git
 grep -Fxq '{"defaultMode":"lite"}' "$FIXTURE/home/.config/ponytail/config.json"
 grep -Fxq "$ROOT" "$FIXTURE/home/.local/state/dotfiles/root"
 
-find "$FIXTURE/home/.local/state/dotfiles/backups" -type f -path '*/.bashrc' \
-  -exec grep -q 'preserve bashrc' {} \;
-find "$FIXTURE/home/.local/state/dotfiles/backups" -type f -path '*/.config/nvim/local.txt' \
-  -exec grep -q 'preserve nvim' {} \;
+backups="$FIXTURE/home/.local/state/dotfiles/backups"
+grep -Fxq 'preserve bashrc' "$backups"/*/.bashrc
+grep -Fxq 'preserve nvim' "$backups"/*/.config/nvim/local.txt
 
 if grep -q 'Preserved existing' "$LOG_TWO"; then
   printf 'second bootstrap run created unexpected conflict backups\n' >&2
   exit 1
 fi
 
-printf 'ok: clean, conflicting, and repeated symlink setup\n'
+# Supply the non-link state doctor expects without installing or contacting any tools.
+touch "$FIXTURE/home/.local/state/codex/config.toml"
+export PATH="$FIXTURE/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.url GIT_CONFIG_VALUE_0=fixture.invalid
+# Equivalent relative links are valid; an optional desktop link is only a warning.
+ln -sfn .config/shells/env "$FIXTURE/home/.zshenv"
+rm "$FIXTURE/home/.config/karabiner"
+run_fixture --doctor >"$FIXTURE/doctor.log" 2>&1 || { grep -F '[ERROR]' "$FIXTURE/doctor.log" >&2; exit 1; }
+grep -Fq 'optional symlink missing: ~/.config/karabiner' "$FIXTURE/doctor.log"
+link="$FIXTURE/home/.local/bin/herdr-smart-swap"
+rm "$link"
+if run_fixture --doctor >"$FIXTURE/doctor.log" 2>&1; then
+  printf 'doctor unexpectedly accepted a missing managed link\n' >&2
+  exit 1
+fi
+grep -Fq 'missing symlink: ~/.local/bin/herdr-smart-swap' "$FIXTURE/doctor.log"
+[[ ! -L $link ]]
+
+printf 'ok: clean, conflicting, and repeated setup; read-only doctor detects link drift\n'

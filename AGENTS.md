@@ -23,7 +23,7 @@ Personal dotfiles/bootstrap repo. Prefer source-of-truth files over generated or
 - Keep secrets optional and gated by 1Password; never expose secret values.
 - Route bootstrap shell actions through existing helpers when practical.
 - Update docs when user-facing bootstrap behavior changes.
-- Keep Linux/macOS branches explicit and guarded.
+- Bootstrap targets macOS only. Keep portable shell and editor configs usable independently.
 - Do not edit Codex runtime state under `$CODEX_HOME` unless the task is specifically runtime debugging.
 - Keep AI memory layered: global behavior in `ai/AGENTS.md`; project instructions in `AGENTS.md`; recurring issues in `docs/known-issues.md`; durable facts in `docs/agent-memory.md`.
 

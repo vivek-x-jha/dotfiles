@@ -36,6 +36,8 @@ clone_checkout() {
   return 1
 }
 
+[ "$(uname -s)" = Darwin ] || fail 'Workstation setup supports macOS only.'
+
 case "$DOTFILES_DEPTH" in
   ''|*[!0-9]*) fail "DOTFILES_DEPTH must be a positive integer" ;;
   0) fail "DOTFILES_DEPTH must be greater than zero" ;;
@@ -52,10 +54,8 @@ if ! command -v git >/dev/null 2>&1; then
   fail "git is required. On macOS, run 'xcode-select --install', finish the installer, and retry."
 fi
 
-if [ "$(uname -s)" = Darwin ] && command -v xcode-select >/dev/null 2>&1; then
-  if ! xcode-select -p >/dev/null 2>&1; then
-    fail "Apple Command Line Tools are not installed. Run 'xcode-select --install', finish the installer, and retry."
-  fi
+if ! xcode-select -p >/dev/null 2>&1; then
+  fail "Apple Command Line Tools are not installed. Run 'xcode-select --install', finish the installer, and retry."
 fi
 
 if [ -e "$DOTFILES_DIR" ] && [ ! -d "$DOTFILES_DIR/.git" ]; then

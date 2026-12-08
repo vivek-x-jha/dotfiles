@@ -33,18 +33,6 @@ USE_1PASSWORD=0
 FORCE_1PASSWORD=0
 KEEP_SUDO_PID=''
 
-OS_TYPE=''
-DISTRO=''
-PKG_MGR=''
-DNF_CMD=''
-
-GITHUB_RAW_BASE='https://raw.githubusercontent.com/vivek-x-jha/dotfiles/refs/heads/main'
-BREWFILE_DEFAULT="$BOOTSTRAP_ROOT/manifests/Brewfile"
-APT_MANIFEST_DEFAULT="$BOOTSTRAP_ROOT/manifests/apt-packages.txt"
-DNF_MANIFEST_DEFAULT="$BOOTSTRAP_ROOT/manifests/dnf-packages.txt"
-APT_MANIFEST_URL_DEFAULT="$GITHUB_RAW_BASE/manifests/apt-packages.txt"
-DNF_MANIFEST_URL_DEFAULT="$GITHUB_RAW_BASE/manifests/dnf-packages.txt"
-
 DEVELOPER_REPOS=(
   vivek-x-jha/dcp
   vivek-x-jha/legacy-latex
@@ -321,9 +309,6 @@ init_tool_environment() {
   export CARGO_HOME="${CARGO_HOME:-$XDG_DATA_HOME/cargo}"
   export RUSTUP_HOME="${RUSTUP_HOME:-$XDG_DATA_HOME/rustup}"
   export BOB_CONFIG="${BOB_CONFIG:-$BOOTSTRAP_ROOT/cli/bob/config.json}"
-  if [[ $(uname -s) == Linux ]]; then
-    PATH="$XDG_DATA_HOME/fzf/bin:$PATH"
-  fi
   export PATH="$HOME/.local/bin:$CARGO_HOME/bin:$XDG_DATA_HOME/bob/nvim-bin:$PATH"
 }
 
@@ -566,7 +551,6 @@ bootstrap_target_var() {
   case "$1" in
   packages) printf 'BOOTSTRAP_INSTALL_PACKAGES' ;;
   fzf) printf 'BOOTSTRAP_INSTALL_FZF' ;;
-  gh) printf 'BOOTSTRAP_INSTALL_GH' ;;
   env | environment) printf 'BOOTSTRAP_COLLECT_ENVIRONMENT' ;;
   symlinks | links) printf 'BOOTSTRAP_CREATE_SYMLINKS' ;;
   codex) printf 'BOOTSTRAP_CONFIGURE_CODEX' ;;
@@ -590,7 +574,6 @@ list_bootstrap_targets() {
   cat <<'TARGETS'
 packages
 fzf
-gh
 env
 symlinks
 codex

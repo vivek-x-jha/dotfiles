@@ -38,6 +38,7 @@ build_profile() {
 core_file="$(build_profile core)"
 assert_contains "$core_file" 'brew "bat"'
 assert_contains "$core_file" 'brew "fzf"'
+assert_contains "$core_file" 'brew "gh"'
 assert_contains "$core_file" 'brew "zsh-patina"'
 assert_not_contains "$core_file" 'brew "bob"'
 assert_not_contains "$core_file" 'brew "cargo-update"'
@@ -77,6 +78,25 @@ FORCE_1PASSWORD=1
 onepassword_file="$(build_profile core)"
 assert_contains "$onepassword_file" 'cask "1password"'
 assert_contains "$onepassword_file" 'cask "1password-cli"'
+
+# Exercise the package target without running brew. A custom Brewfile is never ours to delete.
+BOOTSTRAP_BREWFILE="$developer_file"
+BOOTSTRAP_BREW_CASK_MODE=only
+BOOTSTRAP_BREW_CASKS=visual-studio-code
+run() {
+  [[ $1 == "brew bundle --file=\"$BREWFILE_INSTALL_PATH\"" ]] || return 1
+  bundle_file="$BREWFILE_INSTALL_PATH"
+  assert_contains "$bundle_file" 'cask "visual-studio-code"'
+  assert_not_contains "$BREWFILE_INSTALL_PATH" 'cask "wezterm"'
+}
+install_package_sets
+[[ -f $developer_file && ! -e $bundle_file ]]
+BOOTSTRAP_BREW_CASKS=not-a-cask
+if install_package_sets; then
+  printf 'package target unexpectedly accepted an invalid cask selection\n' >&2
+  exit 1
+fi
+[[ -f $developer_file ]]
 
 rm -f "$core_file" "$developer_file" "$personal_file" "$rust_file" "$onepassword_file"
 printf 'ok: cumulative Homebrew profiles\n'

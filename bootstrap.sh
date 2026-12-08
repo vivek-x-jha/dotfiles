@@ -99,6 +99,7 @@ parse_args() {
 
 main() {
   parse_args "$@"
+  [[ $(uname -s) == Darwin ]] || { logg -e 'Workstation setup supports macOS only.'; exit 1; }
   [[ -t 1 && -n ${TERM:-} ]] && clear
   init_xdg
   init_tool_environment
@@ -115,8 +116,8 @@ main() {
     exit $?
   }
 
-  notify 'SET UNIX DISTRO + PACKAGE MANAGER'
-  detect_platform
+  notify 'CHECK MACOS TOOLS'
+  prepare_macos_tools
 
   ((DOCTOR_MODE)) && {
     doctor_bootstrap

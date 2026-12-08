@@ -72,7 +72,7 @@ Goal: change bootstrap behavior safely.
 Prompt:
 
 ```text
-Implement the requested bootstrap change. Keep operations idempotent, preserve --dry-run by routing mutating shell actions through run where practical, keep macOS/Linux branches guarded, and update README.md and AGENTS.md if user-facing behavior changes. Validate with ./bootstrap.sh --check, bash -n bootstrap.sh, and git diff --check. If checks pass, run update branches.
+Implement the requested bootstrap change. Keep operations idempotent, preserve --dry-run by routing mutating shell actions through run where practical, keep workstation setup macOS-only, and update README.md and AGENTS.md if user-facing behavior changes. Validate with ./bootstrap.sh --check, bash -n bootstrap.sh, and git diff --check. If checks pass, run update branches.
 ```
 
 Common checks:
@@ -106,7 +106,7 @@ Goal: keep package manifests aligned with actual management source.
 Prompt:
 
 ```text
-Compare manifests/Brewfile, apt/dnf manifests, cargo-installed tools, uv tools, and actual command resolution. Identify tools managed by the wrong source, stale package entries, duplicate providers, and missing Linux install paths. Patch only clear fixes, update docs when behavior changes, validate, and run update branches.
+Compare manifests/Brewfile* with Cargo and uv tools and actual command resolution on macOS. Identify tools managed by the wrong source, stale package entries, and duplicate providers. Patch only clear fixes, update docs when behavior changes, validate, and run update branches.
 ```
 
 Useful commands:

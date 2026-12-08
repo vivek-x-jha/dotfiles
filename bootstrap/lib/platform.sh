@@ -1,49 +1,17 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034
-detect_platform() {
-  case "$(uname -s)" in
-  Darwin)
-    require xcode-select || exit 1
-    xcode-select -p &>/dev/null || {
-      logg -e "Apple Command Line Tools are not installed. Run 'xcode-select --install', finish the installer, and rerun bootstrap."
-      exit 1
-    }
-
-    DISTRO=macOS
-    OS_TYPE=macos
-    PKG_MGR=brew
-    if ! command -v brew &>/dev/null; then
-      if [[ -x /opt/homebrew/bin/brew ]]; then
-        eval "$(/opt/homebrew/bin/brew shellenv)"
-      elif [[ -x /usr/local/bin/brew ]]; then
-        eval "$(/usr/local/bin/brew shellenv)"
-      fi
+prepare_macos_tools() {
+  xcode-select -p &>/dev/null || {
+    logg -e "Apple Command Line Tools are not installed. Run 'xcode-select --install', finish the installer, and rerun bootstrap."
+    exit 1
+  }
+  if ! command -v brew &>/dev/null; then
+    if [[ -x /opt/homebrew/bin/brew ]]; then
+      eval "$(/opt/homebrew/bin/brew shellenv)"
+    elif [[ -x /usr/local/bin/brew ]]; then
+      eval "$(/usr/local/bin/brew shellenv)"
     fi
-    ;;
-
-  Linux)
-    # Ensure os-release available
-    # shellcheck disable=SC1091
-    source /etc/os-release 2>/dev/null || {
-      logg -e 'Unable to detect Linux distribution (missing /etc/os-release).'
-      exit 1
-    }
-
-    DISTRO="${PRETTY_NAME:-${NAME:-Linux}}"
-    OS_TYPE=linux
-
-    case "${ID_LIKE:-}${ID:-}" in
-    *debian* | *ubuntu*) PKG_MGR=apt ;;
-    *fedora* | *rhel* | *centos*) PKG_MGR=dnf ;;
-    *) logg -e "Linux distribution '$DISTRO' is not yet supported." && exit 1 ;;
-    esac
-    ;;
-
-  *) logg -e "Unsupported operating system: $(uname -s)" && exit 1 ;;
-  esac
-
-  logg -i "TARGET PLATFORM: DISTRO=$DISTRO"
-  logg -i "PACKAGE MANAGER: PKG_MGR=$PKG_MGR"
+  fi
 }
 
 authorize() {

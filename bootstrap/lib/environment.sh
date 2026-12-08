@@ -115,7 +115,6 @@ collect_environment() {
     cat <<EOF
 
 ${CYAN}-------------- ENVIRONMENT ------------------${RESET}
-${MAGENTA}OS TYPE${RESET}: $DISTRO
 
 ${MAGENTA}XDG_CONFIG_HOME${RESET}=$(pretty_path "$XDG_CONFIG_HOME")
 ${MAGENTA}XDG_CACHE_HOME${RESET}=$(pretty_path "$XDG_CACHE_HOME")
@@ -330,20 +329,9 @@ prepare_ssh_config_home() {
   fi
 }
 
-create_symlinks() {
-  local dir source target skill_dir skill_name installed_skill installed_real brew_prefix
-  local dirs=(
-    "$XDG_CACHE_HOME" "$XDG_CACHE_HOME/npm" "$HOME/.local/bin"
-    "$XDG_STATE_HOME/bash" "$XDG_STATE_HOME/codex" "$XDG_STATE_HOME/codex/skills"
-    "$XDG_STATE_HOME/jupyter/runtime" "$XDG_STATE_HOME/less" "$XDG_STATE_HOME/mycli"
-    "$XDG_STATE_HOME/mysql" "$XDG_STATE_HOME/pi/agent" "$XDG_STATE_HOME/pi/agent/extensions"
-    "$XDG_STATE_HOME/pi/agent/prompts" "$XDG_STATE_HOME/pi/agent/skills"
-    "$XDG_STATE_HOME/pi/agent/themes" "$XDG_STATE_HOME/python"
-    "$XDG_STATE_HOME/ipython" "$XDG_STATE_HOME/zsh" "$XDG_CONFIG_HOME/claude"
-    "$XDG_CONFIG_HOME/herdr" "$XDG_CONFIG_HOME/jupyter" "$XDG_CONFIG_HOME/ponytail"
-    "$XDG_DATA_HOME/hermes" "$XDG_DATA_HOME/jupyter" "$XDG_DATA_HOME/zsh" "$XDG_DATA_HOME/vscode"
-    "$XDG_DATA_HOME/vscode/shared-data" "$XDG_DATA_HOME/vscode/user-data/User"
-  )
+# Visit each (source, installed path) pair; 'optional' only changes doctor severity.
+for_each_managed_symlink() {
+  local visit="$1" i skill_dir skill_name
   local symlinks=(
     "$BOOTSTRAP_ROOT/cli/atuin" "$XDG_CONFIG_HOME/atuin"
     "$BOOTSTRAP_ROOT/cli/bat" "$XDG_CONFIG_HOME/bat"
@@ -388,9 +376,43 @@ create_symlinks() {
     "$BOOTSTRAP_ROOT/shells/bash/.bash_profile" "$HOME/.bash_profile"
     "$BOOTSTRAP_ROOT/shells/bash/.bashrc" "$HOME/.bashrc"
     "$BOOTSTRAP_ROOT/shells/env" "$HOME/.zshenv"
+    "$BOOTSTRAP_ROOT/launchd/com.mubuntu.xdg-environment.plist" "$HOME/Library/LaunchAgents/com.mubuntu.xdg-environment.plist"
+  )
+  for ((i = 0; i < ${#symlinks[@]}; i += 2)); do
+    "$visit" "${symlinks[i]}" "${symlinks[i+1]}" || return
+  done
+  for skill_dir in "$BOOTSTRAP_ROOT/ai/codex/skills"/*; do
+    [[ -d $skill_dir && -f $skill_dir/SKILL.md ]] || continue
+    skill_name="${skill_dir##*/}"
+    bootstrap_codex_skill_enabled "$skill_name" || continue
+    "$visit" "$skill_dir" "$XDG_STATE_HOME/codex/skills/$skill_name" || return
+  done
+  "$visit" "$BOOTSTRAP_ROOT/apps/hammerspoon" "$XDG_CONFIG_HOME/hammerspoon" optional || return
+  "$visit" "$BOOTSTRAP_ROOT/apps/karabiner" "$XDG_CONFIG_HOME/karabiner" optional || return
+  "$visit" "$BOOTSTRAP_ROOT/editors/vscode/settings.json" "$XDG_DATA_HOME/vscode/user-data/User/settings.json" optional
+}
+
+for_each_managed_dir() {
+  local visit="$1" dir
+  local dirs=(
+    "$XDG_CACHE_HOME" "$XDG_CACHE_HOME/npm" "$HOME/.local/bin"
+    "$XDG_STATE_HOME/bash" "$XDG_STATE_HOME/codex" "$XDG_STATE_HOME/codex/skills"
+    "$XDG_STATE_HOME/jupyter/runtime" "$XDG_STATE_HOME/less" "$XDG_STATE_HOME/mycli"
+    "$XDG_STATE_HOME/mysql" "$XDG_STATE_HOME/pi/agent" "$XDG_STATE_HOME/pi/agent/extensions"
+    "$XDG_STATE_HOME/pi/agent/prompts" "$XDG_STATE_HOME/pi/agent/skills"
+    "$XDG_STATE_HOME/pi/agent/themes" "$XDG_STATE_HOME/python"
+    "$XDG_STATE_HOME/ipython" "$XDG_STATE_HOME/zsh" "$XDG_CONFIG_HOME/claude"
+    "$XDG_CONFIG_HOME/herdr" "$XDG_CONFIG_HOME/jupyter" "$XDG_CONFIG_HOME/ponytail"
+    "$XDG_DATA_HOME/hermes" "$XDG_DATA_HOME/jupyter" "$XDG_DATA_HOME/zsh" "$XDG_DATA_HOME/vscode"
+    "$XDG_DATA_HOME/vscode/shared-data" "$XDG_DATA_HOME/vscode/user-data/User"
   )
 
-  for dir in "${dirs[@]}"; do ensure_bootstrap_dir "$dir" || return; done
+  for dir in "${dirs[@]}"; do "$visit" "$dir" || return; done
+}
+
+create_symlinks() {
+  local dir skill_name installed_skill installed_real brew_prefix
+  for_each_managed_dir ensure_bootstrap_dir || return
   run "chmod 700 \"$XDG_DATA_HOME/hermes\"" || return
   prepare_git_config_home || return
   prepare_ssh_config_home || return
@@ -406,47 +428,18 @@ create_symlinks() {
     logg -i "removed disabled personal Codex skill: $skill_name"
   done
 
-  for skill_dir in "$BOOTSTRAP_ROOT/ai/codex/skills"/*; do
-    [[ -d $skill_dir && -f $skill_dir/SKILL.md ]] || continue
-    skill_name="${skill_dir##*/}"
-    bootstrap_codex_skill_enabled "$skill_name" || continue
-    symlinks+=("$skill_dir" "$XDG_STATE_HOME/codex/skills/$skill_name")
-  done
-
-  if [[ $OS_TYPE == macos ]]; then
-    symlinks+=(
-      "$BOOTSTRAP_ROOT/apps/hammerspoon" "$XDG_CONFIG_HOME/hammerspoon"
-      "$BOOTSTRAP_ROOT/apps/karabiner" "$XDG_CONFIG_HOME/karabiner"
-      "$BOOTSTRAP_ROOT/editors/vscode/settings.json" "$XDG_DATA_HOME/vscode/user-data/User/settings.json"
-      "$BOOTSTRAP_ROOT/launchd/com.mubuntu.xdg-environment.plist" "$HOME/Library/LaunchAgents/com.mubuntu.xdg-environment.plist"
-    )
-    if command -v brew &>/dev/null; then
-      brew_prefix=$(brew --prefix)
-      symlinks+=(
-        "$BOOTSTRAP_ROOT/ai/cliproxyapi/config.yaml" "$brew_prefix/etc/cliproxyapi.conf"
-      )
-    fi
-  else
-    symlinks+=("$BOOTSTRAP_ROOT/editors/vscode/settings.json" "$XDG_CONFIG_HOME/Code/User/settings.json")
+  for_each_managed_symlink ensure_bootstrap_symlink || return
+  if command -v brew &>/dev/null; then
+    brew_prefix=$(brew --prefix) && [[ -n $brew_prefix ]] || return 1
+    ensure_bootstrap_symlink "$BOOTSTRAP_ROOT/ai/cliproxyapi/config.yaml" "$brew_prefix/etc/cliproxyapi.conf" || return
   fi
 
   [[ -z ${MEDIA:-} ]] && logg -w 'Media path not set. Skipping media symlinks...'
   if [[ -n ${MEDIA:-} && -d $HOME/$MEDIA ]]; then
-    symlinks+=(
-      "$HOME/$MEDIA/content" "$HOME/Movies/content"
-      "$HOME/$MEDIA/icons" "$HOME/Pictures/icons"
-      "$HOME/$MEDIA/screenshots" "$HOME/Pictures/screenshots"
-      "$HOME/$MEDIA/wallpapers" "$HOME/Pictures/wallpapers"
-      "$HOME/$MEDIA/education" "$HOME/Documents/education"
-      "$HOME/$MEDIA/finances" "$HOME/Documents/finances"
-    )
+    for dir in Movies/content Pictures/icons Pictures/screenshots Pictures/wallpapers Documents/education Documents/finances; do
+      ensure_bootstrap_symlink "$HOME/$MEDIA/${dir##*/}" "$HOME/$dir" || return
+    done
   fi
-
-  for ((dir = 0; dir < ${#symlinks[@]}; dir += 2)); do
-    source="${symlinks[dir]}"
-    target="${symlinks[dir + 1]}"
-    ensure_bootstrap_symlink "$source" "$target" || return
-  done
 }
 
 configure_codex_environment() {
@@ -462,12 +455,11 @@ configure_codex_environment() {
   export HERMES_HOME="$hermes_home"
   export NVIM_LOG_FILE="$nvim_log_file"
   export PI_CODING_AGENT_DIR="$pi_agent_dir"
-  [[ $OS_TYPE == macos ]] && export VSCODE_PORTABLE="$vscode_portable"
+  export VSCODE_PORTABLE="$vscode_portable"
   export OLLAMA_HOST="$ollama_host"
   export OLLAMA_FLASH_ATTENTION="$ollama_flash_attention"
   export OLLAMA_KV_CACHE_TYPE="$ollama_kv_cache_type"
 
-  [[ $OS_TYPE == macos ]] || return
   require launchctl || return
 
   run "/bin/sh \"$BOOTSTRAP_ROOT/launchd/set-xdg-environment.sh\""
@@ -499,8 +491,6 @@ configure_codex_ui() {
 }
 
 configure_macos_defaults() {
-  [[ $OS_TYPE != macos ]] && logg -w "Skipping macOS UI tweaks on $DISTRO" && return
-
   # Ensure screenshots folder exists
   local screenshots="$HOME/Pictures/screenshots"
   run "mkdir -p \"$screenshots\""

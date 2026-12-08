@@ -1,8 +1,8 @@
 # Dotfiles
 
-Personal macOS and Linux workstation configuration centered on a fast Herdr terminal workflow, XDG-aware paths, Neovim, WezTerm, Rust-based CLI tools, and 1Password-backed secrets.
+Personal macOS workstation configuration for Herdr, Neovim, WezTerm, and an XDG-based shell. Bootstrap supports macOS only; individual dotfiles can still be used elsewhere.
 
-[`bootstrap.sh`](./bootstrap.sh) is the setup contract. [`AGENTS.md`](./AGENTS.md) is the operational guide for coding agents and maintainers.
+Start with [Installation](#installation) for the four-step setup. [`bootstrap.sh`](./bootstrap.sh) applies it; [`AGENTS.md`](./AGENTS.md) covers repository maintenance.
 
 ## ✨ Highlights
 
@@ -34,15 +34,14 @@ Personal macOS and Linux workstation configuration centered on a fast Herdr term
 This repository is personal infrastructure. It is written to be repeatable, but it still changes shell startup files, package sets, symlinks, OS defaults, Git configuration, and optional privileged macOS settings.
 
 - Run `bootstrap.sh --dry-run` before applying changes.
-- Review the cumulative [`manifests/Brewfile*`](./manifests), [`manifests/apt-packages.txt`](./manifests/apt-packages.txt), and [`manifests/dnf-packages.txt`](./manifests/dnf-packages.txt) before installing packages.
+- Review the cumulative [Homebrew profiles](./manifests) before installing packages.
 - macOS setup may request `sudo` for Homebrew setup, Touch ID sudo, and OS defaults.
 - 1Password integrations are optional, but secret-backed aliases and Git signing expect `op` and the 1Password desktop app to be configured.
-- Linux GUI app installation is implemented for `apt` and `dnf`, but desktop environments vary. Treat those steps as best effort.
 - Shell startup depends on `$HOME/.zshenv`, `$HOME/.bashrc`, and `$HOME/.bash_profile` symlinks created by bootstrap. `$HOME/.zshenv -> ~/.config/shells/env` is the always-on environment entry point for Zsh and carries shared PATH/tool exports for login, interactive, non-interactive, and agent-launched shells. Zsh loads the shared login setup through `$ZDOTDIR/.zprofile -> ../profile`; login-only secret loading lives in `shells/profile`. Bootstrap check and doctor modes validate both Zsh symlink targets.
 
 ## ⚡ Requirements
 
-### All Platforms
+### Tools
 
 - [`git`](https://git-scm.com/docs)
 - `bash`
@@ -53,7 +52,6 @@ This repository is personal infrastructure. It is written to be repeatable, but 
 
 ### macOS
 
-- macOS is the primary platform.
 - [`xcode-select`](https://keith.github.io/xcode-man-pages/xcode-select.1.html) command line tools are required.
 - [`Homebrew`](https://brew.sh/) is installed or bootstrapped automatically.
 - Bootstrap can install or configure:
@@ -65,73 +63,23 @@ This repository is personal infrastructure. It is written to be repeatable, but 
 Install Apple Command Line Tools from Terminal:
 
 ```sh
-[[ $(uname) == Darwin ]] && xcode-select --install
+xcode-select --install
 ```
 
 Finish the Apple installer before cloning this repo. If `git` is still unavailable afterward, close and reopen Terminal.
 
 Optional: install [1Password for Mac](https://1password.com/downloads/mac/) from Safari before running bootstrap. Open it, sign in, unlock it, and leave it running if you want bootstrap to configure Git signing, SSH, Atuin sync, GitHub CLI wrapping, and secret-backed aliases.
 
-### Linux
+## Installation
 
-- Debian/Ubuntu use `apt`.
-- Fedora/RHEL use `dnf` or `dnf5`.
-- Optional GUI app installation uses distro package repositories, vendor repositories, `.deb`/`.rpm` downloads, and Flatpak where available.
+Use the same steps on a new or partially configured Mac. After installing Command Line Tools:
 
-For a fresh Ubuntu or WSL environment, install the minimum prerequisites first:
+1. Clone once: `git clone https://github.com/vivek-x-jha/dotfiles.git ~/.dotfiles`. If you already have a checkout, use it instead.
+2. From the checkout, run `./bootstrap.sh --dry-run`. Review the package profile, link replacements, and macOS settings. For a smaller change, preview just the target you need, e.g. `./bootstrap.sh --only symlinks --dry-run`.
+3. When you approve the plan, repeat the **same command without `--dry-run`**. For agent-assisted setup, stop after the preview and ask before applying it.
+4. Open a new terminal and run `~/.dotfiles/bootstrap.sh --doctor` to check the installed state.
 
-```sh
-sudo apt update
-sudo apt install -y git curl sudo bash zsh
-```
-
-Then clone this repo and run bootstrap from the local checkout:
-
-```sh
-git clone --depth 10 https://github.com/vivek-x-jha/dotfiles.git ~/.dotfiles
-~/.dotfiles/bootstrap.sh --check
-~/.dotfiles/bootstrap.sh --doctor
-~/.dotfiles/bootstrap.sh --dry-run
-~/.dotfiles/bootstrap.sh
-```
-
-On WSL, GUI application installs are best-effort and can be skipped. The shell, terminal workflow tooling, Neovim, CLI, Git, fzf, and XDG symlink setup are the useful paths there.
-
-## 🚀 Installation
-
-On macOS, complete `xcode-select --install` first. The recommended entrypoint works on both an empty home directory and a partially configured machine:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/vivek-x-jha/dotfiles/main/install.sh | sh
-```
-
-The POSIX installer clones `main` to `~/.dotfiles` with only the latest 10 commits, then starts the Bash bootstrap. If the checkout already exists, it fast-forwards a clean `main` checkout; dirty or non-main checkouts are preserved and used without updating. A pre-existing `~/.dotfiles` that is not a Git checkout causes a safe error rather than being overwritten.
-
-Preview bootstrap changes (the shallow clone itself still occurs when absent):
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/vivek-x-jha/dotfiles/main/install.sh | sh -s -- --dry-run
-```
-
-A manual clone remains supported:
-
-```sh
-git clone --depth 10 https://github.com/vivek-x-jha/dotfiles.git ~/.dotfiles
-```
-
-Preview setup from an existing checkout:
-
-```sh
-~/.dotfiles/bootstrap.sh --dry-run
-```
-
-Run one setup command.
-
-Without 1Password integration:
-
-```sh
-~/.dotfiles/bootstrap.sh
-```
+Prefer a one-shot clone and preview? `curl -fsSL https://raw.githubusercontent.com/vivek-x-jha/dotfiles/main/install.sh | sh -s -- --dry-run` shallow-clones into `~/.dotfiles` (or updates a clean `main` checkout), then previews setup. It leaves dirty or non-main checkouts in place.
 
 By default, bootstrap uses the tracked defaults in [`bootstrap/defaults.env`](./bootstrap/defaults.env), detects whether the machine is fresh or partial, and runs without setup questions. User overrides can be placed in `$XDG_CONFIG_HOME/dotfiles/bootstrap.env`. Existing managed links are reused; conflicting files, directories, or links are moved to timestamped paths under `$XDG_STATE_HOME/dotfiles/backups/` before replacement.
 
@@ -185,14 +133,6 @@ BOOTSTRAP_BREW_CASK_MODE=only
 BOOTSTRAP_BREW_CASKS="1password 1password-cli wezterm visual-studio-code"
 ```
 
-Open a new terminal window after setup completes so login and interactive shell startup are reloaded.
-
-Validate the installed workstation state any time after setup:
-
-```sh
-~/.dotfiles/bootstrap.sh --doctor
-```
-
 `--doctor` is read-only and does not request elevated privileges. A successful bootstrap records its checkout root and completion metadata under `$XDG_STATE_HOME/dotfiles/`; reruns converge on the same managed state. Each target also records duration and a checkpoint under `$XDG_STATE_HOME/dotfiles/runs/`. After a failed run, fix the cause and resume a matching plan without repeating successful targets:
 
 ```sh
@@ -201,7 +141,7 @@ Validate the installed workstation state any time after setup:
 
 ## 🧭 Bootstrap Flow
 
-`bootstrap.sh` is a thin orchestrator. It loads defaults and local overrides, detects the platform, resolves a target dependency graph, then executes enabled targets in a stable order. Shared prerequisites run once, failed prerequisites block downstream targets, and independent targets continue so the final report remains useful. Network-sensitive installers use bounded retry/backoff. Every executed target reports elapsed time and writes a success checkpoint for explicit `--resume` recovery.
+`bootstrap.sh` is a thin orchestrator. It checks for macOS, loads defaults and local overrides, resolves target dependencies, then executes enabled targets in a stable order. Shared prerequisites run once, failed prerequisites block downstream targets, and independent targets continue so the final report remains useful. Network-sensitive installers use bounded retry/backoff. Every executed target reports elapsed time and writes a success checkpoint for explicit `--resume` recovery.
 
 ## 📁 Repository Layout
 
@@ -217,7 +157,7 @@ Validate the installed workstation state any time after setup:
 | [`terminals`](./terminals) | WezTerm, Terminal.app, iTerm-related assets, and terminal launch scripts |
 | [`auth`](./auth) | Git, SSH, 1Password SSH agent config, and signing config |
 | [`apps`](./apps) | Hammerspoon, Karabiner, and web extension config exports |
-| [`manifests`](./manifests) | Homebrew, apt, and dnf package manifests |
+| [`manifests`](./manifests) | Homebrew profiles and historical Linux package lists (not used by bootstrap) |
 | [`docs`](./docs) | Additional platform notes, AI workflows, agent memory, and known issues |
 | [`AGENTS.md`](./AGENTS.md) | Agent workflow and repo maintenance rules |
 
@@ -360,14 +300,12 @@ Bootstrap configures:
 - `~/.config/vscode -> ~/.dotfiles/editors/vscode`
 - macOS portable root at `$XDG_DATA_HOME/vscode` through `VSCODE_PORTABLE`
 - macOS settings symlink at `$XDG_DATA_HOME/vscode/user-data/User/settings.json`
-- Linux settings symlink at `$XDG_CONFIG_HOME/Code/User/settings.json`
 - compatibility extension/CLI path at `~/.vscode -> $XDG_DATA_HOME/vscode`
 
 Notes:
 
 - macOS shell and launchd environments both export `VSCODE_PORTABLE`, so terminal, Finder, Spotlight, and Dock launches use the same root.
 - Portable mode stores macOS user data in `$XDG_DATA_HOME/vscode/user-data`, extensions in `$XDG_DATA_HOME/vscode/extensions`, and shared state in `$XDG_DATA_HOME/vscode/shared-data`; this prevents VS Code 1.129 from recreating `~/.vscode-shared`.
-- Linux continues to use its native `$XDG_CONFIG_HOME/Code/User` settings path.
 - `~/.config/vscode` is the repo source grouping, not VS Code's native app config target.
 
 ## 🔐 1Password Integration
@@ -415,7 +353,7 @@ Rust setup is disabled in the core profile unless `BOOTSTRAP_INSTALL_RUST_TOOLIN
 
 On macOS, the core Homebrew profile owns Atuin, bat, dust, fd, ripgrep, Starship, tealdeer, uv/uvx, zoxide, and zsh-patina. The optional Rust/IDE addition owns bob, cargo-binstall, and cargo-update. Rustup continues to own the Rust toolchain and editor components. The personal [Eva fork](https://github.com/vivek-x-jha/eva) remains Git-installed through Cargo; Homebrew's `eva` formula is an unrelated calculator.
 
-`update-tools --brew` updates Homebrew-managed tools; `update-tools --rust` updates Rustup and remaining Cargo packages, including Eva. `update-tools --completions` regenerates only Herdr's repo-managed completions; packaged tool completions follow their package manager. Cargo-only installations without packaged completion files need the relevant tool's completion exports. Update uv itself through Homebrew, not `uv self update`; `uv tool upgrade --all` still updates its Python tools. The Cargo fallback remains available for Linux and installations without matching package-manager tools.
+`update-tools --brew` updates Homebrew-managed tools; `update-tools --rust` updates Rustup and remaining Cargo packages, including Eva. `update-tools --completions` regenerates only Herdr's repo-managed completions; packaged tool completions follow their package manager. Cargo-only installations without packaged completion files need the relevant tool's completion exports. Update uv itself through Homebrew, not `uv self update`; `uv tool upgrade --all` still updates its Python tools. Cargo remains a fallback for tools not already available.
 
 IDE setup selects stable Neovim by default. `BOOTSTRAP_INSTALL_NVIM_NIGHTLY=1` installs and selects nightly as well. Existing uv and npm tools are not reinstalled on every rerun.
 
@@ -428,7 +366,7 @@ Homebrew handles running application restarts and preserves valid Gatekeeper app
 
 Homebrew setup assembles cumulative `core`, `developer`, or `personal` manifests before running [`brew bundle`](https://docs.brew.sh/Brew-Bundle-and-Brewfile). Cask selection supports `BOOTSTRAP_BREW_CASK_MODE=all`, `skip`, or `only` with `BOOTSTRAP_BREW_CASKS`. The core profile contains portable prebuilt CLI tools and a small terminal/automation cask baseline; developer adds language tooling and VS Code; personal adds the larger GUI inventory. A non-empty `BOOTSTRAP_BREWFILE` replaces profile assembly with a custom local path or URL.
 
-On macOS, the core Brewfile provides fzf. Open a new shell after migrating: `fzf --version` should report the Homebrew build. The old checkout is left untouched. On Linux, bootstrap installs upstream fzf into `$XDG_DATA_HOME/fzf` with `install --bin --no-update-rc`.
+On macOS, the core Brewfile provides fzf. Open a new shell after migrating: `fzf --version` should report the Homebrew build. The old checkout is left untouched.
 
 Profile manifests contain Homebrew formulae, casks, developer-profile VS Code extensions, and personal-profile Mac App Store apps and npm packages. Cargo and uv tools are handled by their dedicated opt-in phases.
 
@@ -446,16 +384,7 @@ brew doctor
 
 Bootstrap assembles additive profiles into a temporary Brewfile; use `--dry-run` to inspect the selected plan without installing it. `brew bundle dump` maintenance writes an observed inventory to `$XDG_STATE_HOME/homebrew/Brewfile.snapshot` rather than overwriting curated profile sources.
 
-### Linux
-
-Linux packages are split by package manager:
-
-- [`manifests/apt-packages.txt`](./manifests/apt-packages.txt)
-- [`manifests/dnf-packages.txt`](./manifests/dnf-packages.txt)
-
-GitHub CLI is installed from its official Linux repository because Debian/Ubuntu needs the vendor repository for a current package.
-
-GUI apps are installed through distro repos, vendor repos, direct packages, or Flatpak where available.
+GitHub CLI (`gh`) comes from the core Brewfile. Remove `gh` from old `--only` or `--skip` lists; use `--only packages` to apply the package profile.
 
 ## 🧪 Validation
 
@@ -468,7 +397,9 @@ After significant changes:
 bash -n ~/.dotfiles/bootstrap.sh
 ```
 
-`--check` includes isolated fixtures for clean setup, conflict backup, repeated symlink convergence, Homebrew profile composition, target dependency ordering, checkpoint resume, downstream failure skipping, ten-commit shallow cloning, and preservation of dirty existing checkouts.
+`--doctor` reads the same managed directory and link lists that setup uses. A missing required link fails the check without being repaired; a missing optional desktop link produces a warning.
+
+`--check` includes isolated fixtures for clean setup, conflict backup, repeated symlink convergence, doctor detecting a missing link, Homebrew profile composition, target dependency ordering, checkpoint resume, downstream failure skipping, ten-commit shallow cloning, and preservation of dirty existing checkouts.
 
 For a destructive end-to-end test in a disposable clean Apple Silicon VM, finish Command Line Tools installation and run:
 
@@ -632,12 +563,6 @@ ls -l "$XDG_DATA_HOME/vscode/user-data/User/settings.json"
 test ! -e "$HOME/.vscode-shared"
 ```
 
-On Linux:
-
-```sh
-ls -l "$XDG_CONFIG_HOME/Code/User/settings.json"
-```
-
 ## 🧯 Troubleshooting
 
 See [`docs/known-issues.md`](./docs/known-issues.md) for active upstream workarounds and local environment issues.
@@ -688,7 +613,7 @@ See [`docs/known-issues.md`](./docs/known-issues.md) for active upstream workaro
 - Keep orchestration in `bootstrap.sh`, defaults in `bootstrap/defaults.env`, and setup behavior in focused modules under `bootstrap/lib`.
 - Keep source files in this repo; avoid editing generated files directly.
 - Update `README.md` and `AGENTS.md` when user-facing setup behavior changes.
-- Keep macOS, apt, and dnf branches explicit.
+- Keep bootstrap macOS-only.
 - Preserve `--dry-run` support by routing mutating commands through `run` where practical.
 - Prefer `require <bin>` guards for optional integrations.
 - Never commit local machine secrets.
