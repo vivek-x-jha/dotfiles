@@ -8,17 +8,22 @@ return {
     'typescriptreact',
   },
 
-  root_markers = {
+  -- Don't start ESLint in projects without a config: it logs an error on every lint.
+  workspace_required = true,
+  root_markers = { {
     'eslint.config.js',
     'eslint.config.mjs',
     'eslint.config.cjs',
+    'eslint.config.ts',
+    'eslint.config.mts',
+    'eslint.config.cts',
     '.eslintrc',
     '.eslintrc.js',
     '.eslintrc.cjs',
     '.eslintrc.json',
-    'package.json',
-    '.git',
-  },
+    '.eslintrc.yaml',
+    '.eslintrc.yml',
+  } },
 
   settings = {
     validate = 'on',
