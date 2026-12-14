@@ -22,7 +22,6 @@ source "$ROOT/bootstrap/lib/orchestrator.sh"
 # shellcheck source=../defaults.env
 source "$ROOT/bootstrap/defaults.env"
 
-BOOTSTRAP_PROFILE=partial
 BOOTSTRAP_ONLY_TARGETS=ide
 BOOTSTRAP_SKIP_TARGETS=''
 BOOTSTRAP_EFFECTIVE_BREW_PROFILE=developer

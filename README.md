@@ -81,7 +81,7 @@ Use the same steps on a new or partially configured Mac. After installing Comman
 
 Prefer a one-shot clone and preview? `curl -fsSL https://raw.githubusercontent.com/vivek-x-jha/dotfiles/main/install.sh | sh -s -- --dry-run` shallow-clones into `~/.dotfiles` (or updates a clean `main` checkout), then previews setup. It leaves dirty or non-main checkouts in place.
 
-By default, bootstrap uses the tracked defaults in [`bootstrap/defaults.env`](./bootstrap/defaults.env), detects whether the machine is fresh or partial, and runs without setup questions. User overrides can be placed in `$XDG_CONFIG_HOME/dotfiles/bootstrap.env`. Existing managed links are reused; conflicting files, directories, or links are moved to timestamped paths under `$XDG_STATE_HOME/dotfiles/backups/` before replacement.
+Bootstrap uses the same [defaults](./bootstrap/defaults.env) on new and existing Macs and runs without setup questions. User overrides can be placed in `$XDG_CONFIG_HOME/dotfiles/bootstrap.env`. Existing managed links are reused; conflicting files, directories, or links are moved to timestamped paths under `$XDG_STATE_HOME/dotfiles/backups/` before replacement.
 
 Bootstrap never invents a Git identity or rewrites the checkout remote. Existing Git identity/signing values are preserved during migration. On a new account, set `BOOTSTRAP_GIT_NAME` and `BOOTSTRAP_GIT_EMAIL` in `bootstrap.env` or use `--interactive`. Remote rewriting and commit signing require explicit config.
 
@@ -97,11 +97,10 @@ With 1Password integration:
 ~/.dotfiles/bootstrap.sh --with-1password
 ```
 
-Fresh and partial setup are both first-class:
+To run only part of setup:
 
 ```sh
-~/.dotfiles/bootstrap.sh --fresh --dry-run
-~/.dotfiles/bootstrap.sh --partial --only codex,symlinks,ide --dry-run
+~/.dotfiles/bootstrap.sh --only codex,symlinks,ide --dry-run
 ~/.dotfiles/bootstrap.sh --skip rust,ide
 ~/.dotfiles/bootstrap.sh --list-targets
 ```

@@ -28,7 +28,9 @@ run_fixture() {
     "$ROOT/bootstrap.sh" "$@"
 }
 
-run_fixture --only symlinks >"$LOG_ONE" 2>&1
+mkdir -p "$FIXTURE/home/.config/homebrew"
+run_fixture --partial --only symlinks >"$LOG_ONE" 2>&1
+[[ -d $FIXTURE/home/.config/homebrew ]]
 printf '{"defaultMode":"lite"}\n' >"$FIXTURE/home/.config/ponytail/config.json"
 run_fixture --only symlinks >"$LOG_TWO" 2>&1
 

@@ -25,7 +25,6 @@ BOOTSTRAP_RUN_STATE_DIR=''
 BOOTSTRAP_TIMINGS=()
 BOOTSTRAP_PLANNED_REPLACED_DIRS=()
 INTERACTIVE_OVERRIDE=0
-BOOTSTRAP_PROFILE_OVERRIDE=''
 BOOTSTRAP_ONLY_TARGETS_OVERRIDE=''
 BOOTSTRAP_SKIP_TARGETS_OVERRIDE=''
 
@@ -341,21 +340,8 @@ load_bootstrap_config() {
     BOOTSTRAP_INTERACTIVE=1
   fi
 
-  [[ -n $BOOTSTRAP_PROFILE_OVERRIDE ]] && BOOTSTRAP_PROFILE="$BOOTSTRAP_PROFILE_OVERRIDE"
   [[ -n $BOOTSTRAP_ONLY_TARGETS_OVERRIDE ]] && BOOTSTRAP_ONLY_TARGETS="$BOOTSTRAP_ONLY_TARGETS_OVERRIDE"
   [[ -n $BOOTSTRAP_SKIP_TARGETS_OVERRIDE ]] && BOOTSTRAP_SKIP_TARGETS="$BOOTSTRAP_SKIP_TARGETS_OVERRIDE"
-}
-
-resolve_bootstrap_profile() {
-  [[ ${BOOTSTRAP_PROFILE:-auto} == auto ]] || return 0
-
-  if [[ -f $XDG_STATE_HOME/dotfiles/bootstrap-complete ]] \
-    || [[ -e $XDG_CONFIG_HOME/shells ]] \
-    || command -v brew &>/dev/null; then
-    BOOTSTRAP_PROFILE=partial
-  else
-    BOOTSTRAP_PROFILE=fresh
-  fi
 }
 
 bootstrap_codex_skill_enabled() {
@@ -525,8 +511,8 @@ finish_bootstrap() {
   }
   if ((!DRY_RUN)); then
     if ! printf '%s\n' "$BOOTSTRAP_ROOT" >"$XDG_STATE_HOME/dotfiles/root" \
-      || ! printf 'completed_at=%s\nprofile=%s\nroot=%s\n' \
-        "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "${BOOTSTRAP_PROFILE:-unknown}" "$BOOTSTRAP_ROOT" \
+      || ! printf 'completed_at=%s\nroot=%s\n' \
+        "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$BOOTSTRAP_ROOT" \
         >"$XDG_STATE_HOME/dotfiles/bootstrap-complete"; then
       logg -e 'Unable to record bootstrap completion state.'
       return 1
@@ -619,7 +605,6 @@ set_bootstrap_targets() {
 
 apply_bootstrap_target_selection() {
   if [[ -n ${BOOTSTRAP_ONLY_TARGETS:-} ]]; then
-    BOOTSTRAP_PROFILE="${BOOTSTRAP_PROFILE_OVERRIDE:-partial}"
     set_all_bootstrap_targets 0
     set_bootstrap_targets 1 "$BOOTSTRAP_ONLY_TARGETS"
   fi
@@ -648,7 +633,6 @@ show_bootstrap_plan() {
   local onepassword_note=''
   ((FORCE_1PASSWORD)) && onepassword_note=' (forced)'
 
-  logg -i "Bootstrap profile: ${BOOTSTRAP_PROFILE:-default}"
   logg -i "Interactive prompts: ${BOOTSTRAP_INTERACTIVE:-0}"
   logg -i "Only targets: ${BOOTSTRAP_ONLY_TARGETS:-<none>}"
   logg -i "Skipped targets: ${BOOTSTRAP_SKIP_TARGETS:-<none>}"

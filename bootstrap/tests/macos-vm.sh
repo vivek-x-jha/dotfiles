@@ -37,12 +37,12 @@ mkdir -p "$LOG_DIR"
 } | tee "$LOG_DIR/environment.log"
 printf 'Running first complete core bootstrap...\n'
 SECONDS=0
-"$ROOT/bootstrap.sh" --fresh --config "$CONFIG" 2>&1 | tee "$LOG_DIR/first-run.log"
+"$ROOT/bootstrap.sh" --config "$CONFIG" 2>&1 | tee "$LOG_DIR/first-run.log"
 printf 'first_run_seconds=%s\n' "$SECONDS" | tee "$LOG_DIR/timings.txt"
 
 printf 'Running convergence bootstrap...\n'
 SECONDS=0
-"$ROOT/bootstrap.sh" --partial --config "$CONFIG" 2>&1 | tee "$LOG_DIR/second-run.log"
+"$ROOT/bootstrap.sh" --config "$CONFIG" 2>&1 | tee "$LOG_DIR/second-run.log"
 printf 'second_run_seconds=%s\n' "$SECONDS" | tee -a "$LOG_DIR/timings.txt"
 
 "$ROOT/bootstrap.sh" --doctor 2>&1 | tee "$LOG_DIR/doctor.log"

@@ -33,8 +33,6 @@ Usage: bootstrap.sh [options]
   -r, --resume             Resume checkpoints from the last incomplete matching plan
   -i, --interactive        Prompt for configurable choices instead of using defaults
       --config PATH        Load an additional bootstrap config override
-      --fresh              Use the fresh-machine profile label
-      --partial            Use the partial-machine profile label
       --only TARGETS       Run only comma/space-separated bootstrap targets
       --skip TARGETS       Skip comma/space-separated bootstrap targets
       --list-targets       Show target names for --only/--skip
@@ -51,8 +49,7 @@ parse_args() {
     -n | --dry-run) DRY_RUN=1 ;;
     -r | --resume) RESUME_MODE=1 ;;
     -i | --interactive) INTERACTIVE_OVERRIDE=1 ;;
-    --fresh) BOOTSTRAP_PROFILE_OVERRIDE=fresh ;;
-    --partial) BOOTSTRAP_PROFILE_OVERRIDE=partial ;;
+    --fresh | --partial) : ;; # Legacy labels; neither changed the plan.
     --only)
       shift
       [[ $# -gt 0 ]] || {
@@ -60,7 +57,6 @@ parse_args() {
         exit 1
       }
       BOOTSTRAP_ONLY_TARGETS_OVERRIDE="$1"
-      BOOTSTRAP_PROFILE_OVERRIDE=partial
       ;;
     --skip)
       shift
@@ -105,7 +101,6 @@ main() {
   init_tool_environment
   load_bootstrap_config
   apply_bootstrap_target_selection
-  resolve_bootstrap_profile
   resolve_bootstrap_dependency_plan
 
   notify 'BEGIN BOOTSTRAP DEVELOPMENT SCRIPT'
@@ -137,7 +132,6 @@ main() {
   fi
 
   run 'touch ~/.hushlogin' && logg -i 'Ensured ~/.hushlogin exists'
-  run "rmdir \"$XDG_CONFIG_HOME/homebrew\" 2>/dev/null || true"
 
   finish_bootstrap
 }
