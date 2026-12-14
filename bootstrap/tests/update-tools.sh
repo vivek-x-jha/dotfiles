@@ -53,6 +53,10 @@ cat >"$FIXTURE/bin/uv" <<'EOF'
 printf 'unexpected regeneration\n' >"$DOTFILES_DIR/unexpected-uv-call"
 exit 1
 EOF
+cat >"$FIXTURE/bin/fileicon" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$3" >>"$HOME/icon-calls"
+EOF
 for cmd in rustup cargo; do
   printf '#!/usr/bin/env bash\nexit 0\n' >"$FIXTURE/bin/$cmd"
 done
@@ -60,6 +64,7 @@ chmod +x "$FIXTURE/bin/"*
 export PATH="$FIXTURE/bin:/usr/bin:/bin"
 
 source "$ROOT/shells/bash/funcs/update-tools"
+source "$ROOT/shells/bash/funcs/update-icons"
 run_update() {
   if [[ ${1:-} == zsh ]]; then
     shift
@@ -69,6 +74,10 @@ run_update() {
     update-tools "$@"
   fi
 }
+
+mkdir -p "$HOME/custom icons"
+run_update "${1:-bash}" --icons --icons-dir "$HOME/custom icons" >"$FIXTURE/icons.log"
+grep -Fxq "$HOME/custom icons/anki.png" "$HOME/icon-calls"
 
 run_update "${1:-bash}" --nvim --completions >"$FIXTURE/clean.log"
 [[ $(git -C "$DOTFILES_DIR" log -1 --format=%s) == 'chore(comps): update shell completions' ]]

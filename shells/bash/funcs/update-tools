@@ -440,3 +440,9 @@ EOF
   restore_dotfiles_changes || return 1
   return 0
 )
+
+# Bash sources this file; the Zsh autoload invokes it as a script.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  source "${BASH_SOURCE[0]%/*}/update-icons" || exit 1
+  update-tools "$@"
+fi

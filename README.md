@@ -356,7 +356,7 @@ On macOS, the core Homebrew profile owns Atuin, bat, dust, fd, ripgrep, Starship
 
 IDE setup selects stable Neovim by default. `BOOTSTRAP_INSTALL_NVIM_NIGHTLY=1` installs and selects nightly as well. Existing uv and npm tools are not reinstalled on every rerun.
 
-`update-tools` runs the standard maintenance set without TeX Live or icon refreshes. `update-tools --all` includes both, while individual flags select only the requested steps, such as `--nvim`, `--pi`, `--rust`, `--brew`, `--zsh`, `--icons`, or `--tex`. Zsh plugin updates reverse and reapply the repo-managed `zsh-autocomplete` local overrides so Zap can still pull upstream changes.
+`update-tools` runs the standard maintenance set without TeX Live or icon refreshes. `update-tools --all` includes both, while individual flags select only the requested steps, such as `--nvim`, `--pi`, `--rust`, `--brew`, `--zsh`, `--icons`, or `--tex`. Bash and Zsh use the same maintenance steps; `--zsh` updates plugins through Zap.
 Homebrew handles running application restarts and preserves valid Gatekeeper approval during cask upgrades; `update-tools` does not strip quarantine metadata.
 
 ## 📦 Package Management
