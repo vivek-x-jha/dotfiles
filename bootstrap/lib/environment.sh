@@ -166,7 +166,7 @@ ensure_bootstrap_dir() {
   [[ -d $target && ! -L $target ]] && return 0
   if [[ -e $target || -L $target ]]; then
     ((DRY_RUN)) && BOOTSTRAP_PLANNED_REPLACED_DIRS+=("$target")
-    backup_bootstrap_target "$target"
+    backup_bootstrap_target "$target" || return
   fi
   run "mkdir -p \"$target\""
 }
@@ -288,6 +288,60 @@ prepare_git_config_home() {
   fi
 }
 
+# Only detach links to our old repo layout. Prepare the local copy before switching
+# paths, so a failed copy never interrupts the running app or drops sibling files.
+localize_repo_config_dir() {
+  local dir="$1" source="$2" staged
+  [[ -L $dir ]] || return 0
+  if [[ ! $dir -ef $source ]]; then
+    logg -e "Refusing to replace unrelated config link: $dir"
+    return 1
+  fi
+  if ((DRY_RUN)); then
+    BOOTSTRAP_PLANNED_REPLACED_DIRS+=("$dir")
+    logg -i "[dry-run] replace legacy link $dir with a private local copy"
+    return 0
+  fi
+  staged=$(mktemp -d "$dir.local.XXXXXX") || return 1
+  if ! cp -Rp "$source/." "$staged/" || ! chmod 700 "$staged"; then
+    logg -e "Could not finish copying $dir to $staged; original link unchanged."
+    return 1
+  fi
+  # Install the managed file in the copy, before the app can see the new directory.
+  if [[ -n ${3:-} ]]; then ln -sfn "$source/$3" "$staged/$3" || return; fi
+  backup_bootstrap_target "$dir" || return
+  mv "$staged" "$dir" || { ln -s "$source" "$dir"; return 1; }
+}
+
+prepare_gh_config_home() {
+  local dir="$XDG_CONFIG_HOME/gh" source="$BOOTSTRAP_ROOT/cli/gh"
+  if [[ ! -L $dir ]]; then ensure_bootstrap_dir "$dir"; return; fi
+  if [[ -L $dir/hosts.yml ]]; then
+    logg -e 'Refusing to relocate a symlinked gh hosts.yml.'
+    return 1
+  fi
+  localize_repo_config_dir "$dir" "$source" config.yml || return
+  # Only move credentials from this checkout when this home actually used it.
+  if [[ -f $source/hosts.yml ]]; then
+    ((DRY_RUN)) || cmp -s "$source/hosts.yml" "$dir/hosts.yml" || { logg -e 'gh hosts.yml changed during migration; both copies preserved.'; return 1; }
+    backup_bootstrap_target "$source/hosts.yml" || return
+  fi
+}
+
+prepare_1password_config_home() {
+  local dir="$XDG_CONFIG_HOME/1Password" source="$BOOTSTRAP_ROOT/auth/1Password"
+  if [[ -L $dir && $dir -ef $source ]]; then
+    localize_repo_config_dir "$dir" "$source" || return
+  fi
+  ((USE_1PASSWORD)) || return 0
+  if [[ ( -L $dir && ! $dir -ef $source ) || -L $dir/ssh || -L $dir/ssh/agent.toml ]]; then
+    logg -e 'Refusing to write through a symlink in the 1Password SSH config path.'
+    return 1
+  fi
+  ensure_bootstrap_dir "$dir/ssh" || return
+  seed_bootstrap_file "$source/ssh/agent.toml" "$dir/ssh/agent.toml"
+}
+
 prepare_ssh_config_home() {
   local ssh_dir="$XDG_CONFIG_HOME/ssh"
   local ssh_config="$ssh_dir/config"
@@ -323,10 +377,7 @@ prepare_ssh_config_home() {
     ensure_bootstrap_symlink "$BOOTSTRAP_ROOT/auth/ssh/identities/1password" "$ssh_dir/identity.conf" || return
   fi
 
-  if ((USE_1PASSWORD)); then
-    ensure_bootstrap_dir "$XDG_CONFIG_HOME/1Password/ssh" || return
-    seed_bootstrap_file "$BOOTSTRAP_ROOT/auth/1Password/ssh/agent.toml" "$XDG_CONFIG_HOME/1Password/ssh/agent.toml"
-  fi
+  prepare_1password_config_home
 }
 
 # Visit each (source, installed path) pair; 'optional' only changes doctor severity.
@@ -345,7 +396,8 @@ for_each_managed_symlink() {
     "$BOOTSTRAP_ROOT/cli/dust" "$XDG_CONFIG_HOME/dust"
     "$BOOTSTRAP_ROOT/cli/eva" "$XDG_CONFIG_HOME/eva"
     "$BOOTSTRAP_ROOT/cli/fzf" "$XDG_CONFIG_HOME/fzf"
-    "$BOOTSTRAP_ROOT/cli/gh" "$XDG_CONFIG_HOME/gh"
+    "$BOOTSTRAP_ROOT/cli/gh/config.yml" "$XDG_CONFIG_HOME/gh/config.yml"
+    "$BOOTSTRAP_ROOT/cli/ripgrep" "$XDG_CONFIG_HOME/ripgrep"
     "$BOOTSTRAP_ROOT/cli/zsh-patina" "$XDG_CONFIG_HOME/zsh-patina"
     "$BOOTSTRAP_ROOT/ai/AGENTS.md" "$XDG_CONFIG_HOME/claude/CLAUDE.md"
     "$BOOTSTRAP_ROOT/ai/claude-code/settings.json" "$XDG_CONFIG_HOME/claude/settings.json"
@@ -414,6 +466,7 @@ create_symlinks() {
   local dir skill_name installed_skill installed_real brew_prefix
   for_each_managed_dir ensure_bootstrap_dir || return
   run "chmod 700 \"$XDG_DATA_HOME/hermes\"" || return
+  prepare_gh_config_home || return
   prepare_git_config_home || return
   prepare_ssh_config_home || return
   seed_bootstrap_file "$BOOTSTRAP_ROOT/ai/ponytail/config.json" "$XDG_CONFIG_HOME/ponytail/config.json" || return

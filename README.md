@@ -183,12 +183,12 @@ Bootstrap links repo-managed config into XDG paths where the tool supports it di
 | [btop](https://github.com/aristocratos/btop) | `~/.config/btop/btop.conf` | btop uses XDG-style config and theme directories. |
 | [dust](https://github.com/bootandy/dust) | `~/.config/dust/config.toml` | Repo-managed TOML config. |
 | [eva](https://github.com/vivek-x-jha/eva) | `~/.config/eva` | `EVA_CONFIG_DIR` defaults to `$XDG_CONFIG_HOME/eva` or `~/.config/eva`; legacy config locations are checked as fallbacks. |
-| [GitHub CLI](https://cli.github.com/manual/) | `~/.config/gh/config.yml` | gh stores CLI config under XDG config. |
+| [GitHub CLI](https://cli.github.com/manual/) | `~/.config/gh/config.yml` | Only `config.yml` links to the repo. `hosts.yml` stays local. When detaching the old directory link, bootstrap preserves the account file and moves the checkout copy to the bootstrap backup directory. |
 | Herdr | `~/.config/herdr/config.toml` | Repo-managed terminal workspace config links from `ai/herdr`. |
 | [Git](https://git-scm.com/docs/git-config) | `~/.config/git/config` | Bootstrap keeps this user-owned file and adds an include for portable defaults in `auth/git/base`; identity, signing, and remotes are not stored in the portable defaults. SourDiesel styling links from `auth/git/themes/sourdiesel`. |
 | [Karabiner-Elements](https://karabiner-elements.pqrs.org/docs/manual/) | `~/.config/karabiner/karabiner.json` | Native user config path. |
 | [Neovim](https://neovim.io/doc/user/starting/#standard-path) | `~/.config/nvim` | Neovim uses `stdpath()` and XDG base dirs. |
-| [1Password SSH agent](https://developer.1password.com/docs/ssh/agent/config) | `~/.config/1Password/ssh/agent.toml` | 1Password documents this config and supports `XDG_CONFIG_HOME`. |
+| [1Password SSH agent](https://developer.1password.com/docs/ssh/agent/config) | `~/.config/1Password/ssh/agent.toml` | Machine-local file, seeded from `auth/1Password/ssh/agent.toml` on opt-in. Bootstrap detaches the old whole-directory repo link even without signing in, preserving the existing settings. |
 | [Starship](https://starship.rs/config/) | `~/.config/starship.toml` | Default config path; can be overridden with `STARSHIP_CONFIG`. |
 | [WezTerm](https://wezterm.org/config/files.html) | `~/.config/wezterm/wezterm.lua` | WezTerm searches `$XDG_CONFIG_HOME/wezterm/wezterm.lua`. |
 
@@ -200,7 +200,7 @@ Bootstrap links repo-managed config into XDG paths where the tool supports it di
 | [zsh-patina](https://github.com/michel-kraemer/zsh-patina) | default config path | `~/.config/zsh-patina/config.toml` |
 | Bash | home startup symlinks | `~/.bashrc` and `~/.bash_profile` source `~/.config/shells/bash`; shared PATH setup comes from `~/.config/shells/env` and guarded login/interactive setup comes from `~/.config/shells/profile` |
 | [ble.sh](https://github.com/akinomyoga/ble.sh) | `--rcfile` | `source "$XDG_DATA_HOME/blesh/ble.sh" --rcfile "$SHELL_CONFIG/bash/.blerc"` |
-| [ripgrep](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md#configuration-file) | `RIPGREP_CONFIG_PATH` | `~/.config/ripgrep/config` |
+| [ripgrep](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md#configuration-file) | `RIPGREP_CONFIG_PATH` | `~/.config/ripgrep` links to `cli/ripgrep`; the environment points to its `config` file. |
 | [mycli](https://www.mycli.net/connect) | `--myclirc` | 1Password-backed aliases pass `--myclirc "$XDG_CONFIG_HOME/mycli/config"` |
 | [Hammerspoon](https://www.hammerspoon.org/docs/hs.html#configdir) | macOS defaults override | `MJConfigFile="$XDG_CONFIG_HOME/hammerspoon/init.lua"` |
 | [OpenSSH](https://man.openbsd.org/ssh_config) | explicit config in Git | Git uses `ssh -F ~/.config/ssh/config` |
@@ -316,7 +316,7 @@ Notes:
 - select the 1Password SSH agent backend
 - configure Git signing when an existing or explicitly supplied signing key is available
 - create or update Atuin sync credentials
-- link 1Password SSH agent configuration
+- seed local 1Password SSH agent configuration
 - wrap supported CLI aliases such as `gh` through `op plugin run`
 - provide 1Password-backed `mysql`, `mysql-root`, `mycli`, and `mycli-root` aliases
 

@@ -306,6 +306,14 @@ doctor_bootstrap() {
     doctor_symlink "$BOOTSTRAP_ROOT/ai/cliproxyapi/config.yaml" "$brew_prefix/etc/cliproxyapi.conf"
   fi
 
+  if [[ -L $XDG_CONFIG_HOME/gh ]]; then
+    doctor_fail 'gh must be a local directory; only config.yml is managed'
+  fi
+  local op_dir="$XDG_CONFIG_HOME/1Password"
+  if [[ -L $op_dir && $op_dir -ef $BOOTSTRAP_ROOT/auth/1Password ]] ||
+     { ((FORCE_1PASSWORD)) && [[ -L $op_dir || -L $op_dir/ssh || -L $op_dir/ssh/agent.toml ]]; }; then
+    doctor_fail '1Password SSH settings must be machine-local, not linked through to another location'
+  fi
   if ((FORCE_1PASSWORD)); then
     doctor_cmd op required
     doctor_dir "$XDG_CONFIG_HOME/1Password/ssh"
