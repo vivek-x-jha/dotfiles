@@ -41,7 +41,7 @@
       "src": "https://github.com/kylechui/nvim-surround"
     },
     "nvim-tree.lua": {
-      "rev": "12d3a7d657a188177cba6009ce9537401b75c1c6",
+      "rev": "64f3710fe25db43209fe42afd98ba7e5aa078000",
       "src": "https://github.com/nvim-tree/nvim-tree.lua"
     },
     "nvim-web-devicons": {
