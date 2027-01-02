@@ -1,8 +1,8 @@
 diff --git a/crates/atuin/src/command/client/search/history_list.rs b/crates/atuin/src/command/client/search/history_list.rs
-index 13a6098..6a99050 100644
+index f980023..2003893 100644
 --- a/crates/atuin/src/command/client/search/history_list.rs
 +++ b/crates/atuin/src/command/client/search/history_list.rs
-@@ -299,12 +299,10 @@ impl DrawState<'_> {
+@@ -395,12 +395,10 @@ impl DrawState<'_> {
 
      fn command(&mut self, h: &History, _width: u16) {
          let mut style = self.theme.as_style(Meaning::Base);
@@ -19,7 +19,7 @@ index 13a6098..6a99050 100644
              style = self.theme.as_style(Meaning::AlertError);
              style.attributes.set(style::Attribute::Bold);
          }
-@@ -315,8 +313,8 @@ impl DrawState<'_> {
+@@ -411,8 +409,8 @@ impl DrawState<'_> {
 
          let highlight_indices = self.history_highlighter.get_highlight_indices(&normalized);
 
@@ -30,7 +30,7 @@ index 13a6098..6a99050 100644
              syntax::classify(&normalized, h.shell.as_deref())
          } else {
              Vec::new()
-@@ -439,3 +437,99 @@ impl DrawState<'_> {
+@@ -535,3 +533,99 @@ impl DrawState<'_> {
          self.x += self.buf.set_stringn(cx, cy, s, w, style).0 - cx;
      }
  }
@@ -60,10 +60,9 @@ index 13a6098..6a99050 100644
 +            "test".into(),
 +            None,
 +            &HashMap::from([(Meaning::Base, "#5c617d".into())]),
-+            false,
 +        );
 +        let entry: History = History::capture()
-+            .timestamp(OffsetDateTime::UNIX_EPOCH)
++            .timestamp(Timestamp::UNIX_EPOCH)
 +            .command("git --flag 'hello'")
 +            .shell("bash")
 +            .cwd("/test")
@@ -76,13 +75,14 @@ index 13a6098..6a99050 100644
 +        let mut buf = Buffer::empty(area);
 +        let mut state = ListState::default();
 +        state.select(selected);
-+        let now = || OffsetDateTime::UNIX_EPOCH;
++        let now = || Timestamp::UNIX_EPOCH;
++        let tz = TimeZone::UTC;
 +        let list = HistoryList::new(
 +            &history,
 +            inverted,
 +            alternate_highlight,
 +            &now,
-+            UtcOffset::UTC,
++            &tz,
 +            " > ",
 +            &theme,
 +            HistoryHighlighter {
