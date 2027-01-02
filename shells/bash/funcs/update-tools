@@ -21,18 +21,13 @@ update-tools() (
   local STEP=0
   local SUBSTEP=0
   local TOTAL_STEPS=0
-  local manage_nvim_git=0
-  local manage_completions_git=0
-  local dotfiles_git=0
-  local dotfiles_stash=''
-  local nvim_was_dirty=0
-  local completions_were_dirty=0
 
   usage() {
     cat <<'EOF'
 Usage: update-tools [OPTIONS] [IconsDir]
 
 Run standard maintenance without TeX/Herdr by default, or only selected steps.
+Leave generated changes unstaged for review. Skip locally modified targets.
 
 Options:
   -a, --all       run every step, including TeX and Herdr
@@ -163,8 +158,6 @@ EOF
 
   # The full Homebrew upgrade already includes fzf.
   ((update_brew)) && [[ $OSTYPE == darwin* ]] && update_fzf=0
-  manage_nvim_git=$update_nvim
-  manage_completions_git=$((update_completions || update_herdr))
 
   TOTAL_STEPS=$((\
     delete_ds_store + \
@@ -233,9 +226,23 @@ EOF
     printf '\n%b%s [%d%s/%d] %s %s%b\n' "$BLUE" "$ICON" "$STEP" "$minor" "$TOTAL_STEPS" "$*" "$ICON" "$RESET"
   }
 
-  refresh_herdr_completions() {
-    local bash_completion="$DOTFILES_DIR/shells/bash/comps/herdr.bash"
-    local zsh_completion="$DOTFILES_DIR/shells/zsh/comps/_herdr"
+  can_regenerate() {
+    local label=$1 changes
+    shift
+    [[ -n ${DOTFILES_DIR:-} && -e $DOTFILES_DIR/.git ]] || return 0
+    if ! changes=$(git --no-optional-locks -C "$DOTFILES_DIR" status --porcelain --untracked-files=all -- "$@"); then
+      logg -w "CANNOT CHECK $label; SKIPPING UPDATE"
+      return 1
+    fi
+    [[ -z $changes ]] && return 0
+    logg -w "$label HAS LOCAL CHANGES; SKIPPING UPDATE"
+    return 1
+  }
+
+  refresh_herdr_completions() (
+    local tmp
+    local bash_completion='shells/bash/comps/herdr.bash'
+    local zsh_completion='shells/zsh/comps/_herdr'
     local zsh_cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 
     if ! command -v herdr &>/dev/null; then
@@ -243,99 +250,20 @@ EOF
       return 0
     fi
 
-    mkdir -p "$(dirname "$bash_completion")" "$(dirname "$zsh_completion")" || return 1
-    herdr completion bash >"$bash_completion" || return 1
-    herdr completion zsh >"$zsh_completion" || return 1
+    if [[ -z ${DOTFILES_DIR:-} ]]; then
+      logg -w 'DOTFILES_DIR UNSET; SKIPPING HERDR COMPLETIONS'
+      return 0
+    fi
+    can_regenerate 'HERDR COMPLETION SET' "$bash_completion" "$zsh_completion" || return 0
+    mkdir -p "$DOTFILES_DIR/${bash_completion%/*}" "$DOTFILES_DIR/${zsh_completion%/*}" || return 1
+    tmp=$(mktemp -d "$DOTFILES_DIR/.herdr-completions.XXXXXX") || return 1
+    trap 'rm -rf "$tmp"' EXIT
+    herdr completion bash >"$tmp/bash" && [[ -s $tmp/bash ]] || return 1
+    herdr completion zsh >"$tmp/zsh" && [[ -s $tmp/zsh ]] || return 1
+    mv "$tmp/bash" "$DOTFILES_DIR/$bash_completion" || return 1
+    mv "$tmp/zsh" "$DOTFILES_DIR/$zsh_completion" || return 1
     rm -f "$zsh_cache_dir"/compdump* "$HOME"/.zcompdump* 2>/dev/null || true
-  }
-
-  discard_generated_paths() {
-    git -C "$DOTFILES_DIR" restore --source=HEAD --staged --worktree -- "$@" 2>/dev/null || true
-    git -C "$DOTFILES_DIR" clean -fd -- "$@" &>/dev/null || true
-  }
-
-  prepare_dotfiles_git() {
-    local changes
-
-    ((manage_nvim_git || manage_completions_git)) || return 0
-    if [[ -z ${DOTFILES_DIR:-} ]] || ! git -C "$DOTFILES_DIR" rev-parse --is-inside-work-tree &>/dev/null; then
-      logg -w 'DOTFILES_DIR IS NOT A GIT WORKTREE; SKIPPING AUTOMATIC MAINTENANCE COMMITS'
-      return 0
-    fi
-
-    dotfiles_git=1
-    [[ -n $(git -C "$DOTFILES_DIR" status --porcelain --untracked-files=all -- editors/nvim/nvim-pack-lock.json) ]] &&
-      nvim_was_dirty=1
-    [[ -n $(git -C "$DOTFILES_DIR" status --porcelain --untracked-files=all -- shells/bash/comps shells/zsh/comps) ]] &&
-      completions_were_dirty=1
-
-    changes=$(git -C "$DOTFILES_DIR" status --porcelain --untracked-files=all) || return 1
-    [[ -n $changes ]] || return 0
-
-    logg 'STASHING CURRENT DOTFILES CHANGES'
-    git -C "$DOTFILES_DIR" stash push --include-untracked -m 'update-tools: preserve working tree' >/dev/null || {
-      logg -e 'FAILED TO STASH CURRENT DOTFILES CHANGES; ABORTING UPDATE'
-      return 1
-    }
-    dotfiles_stash=refs/stash
-    dotfiles_stash=$(git -C "$DOTFILES_DIR" rev-parse --verify "$dotfiles_stash") || {
-      logg -e 'FAILED TO RECORD DOTFILES STASH; CURRENT CHANGES REMAIN STASHED'
-      return 1
-    }
-  }
-
-  commit_generated_changes() {
-    local label=$1 message=$2 was_dirty=$3
-    shift 3
-
-    ((dotfiles_git)) || return 0
-    if ((was_dirty)); then
-      logg -w "$label HAD CHANGES BEFORE UPDATE; SKIPPING AUTOMATIC COMMIT"
-      return 0
-    fi
-    [[ -n $(git -C "$DOTFILES_DIR" status --porcelain --untracked-files=all -- "$@") ]] || return 0
-
-    logg "COMMITTING $label"
-    if git -C "$DOTFILES_DIR" add -- "$@" &&
-      git -C "$DOTFILES_DIR" commit -m "$message" -- "$@" &&
-      git -C "$DOTFILES_DIR" push; then
-      :
-    else
-      logg -w "FAILED TO COMMIT OR PUSH $label"
-    fi
-  }
-
-  restore_dotfiles_changes() {
-    local oid stash_ref
-
-    [[ -n $dotfiles_stash ]] || return 0
-    ((nvim_was_dirty)) && discard_generated_paths editors/nvim/nvim-pack-lock.json
-    ((completions_were_dirty)) && discard_generated_paths shells/bash/comps shells/zsh/comps
-
-    oid=$(git -C "$DOTFILES_DIR" rev-parse --verify "$dotfiles_stash") || {
-      logg -e 'FAILED TO FIND SAVED DOTFILES CHANGES'
-      return 1
-    }
-    logg 'RESTORING CURRENT DOTFILES CHANGES'
-    git -C "$DOTFILES_DIR" stash apply --index "$oid" || {
-      logg -e "FAILED TO RESTORE DOTFILES CHANGES; STASH RETAINED AS $oid"
-      return 1
-    }
-    dotfiles_stash=''
-
-    stash_ref=$(git -C "$DOTFILES_DIR" stash list --format='%gd %H' | awk -v oid="$oid" '$2 == oid { print $1; exit }')
-    if [[ -n $stash_ref ]]; then
-      git -C "$DOTFILES_DIR" stash drop "$stash_ref" >/dev/null ||
-        logg -w "RESTORED DOTFILES CHANGES BUT COULD NOT DROP $stash_ref"
-    fi
-  }
-
-  trap restore_dotfiles_changes EXIT
-  if ! prepare_dotfiles_git; then
-    trap - EXIT
-    restore_dotfiles_changes || true
-    return 1
-  fi
+  )
 
   ((delete_ds_store)) && {
     notify 'PRUNE .DS_STORE ARTIFACTS'
@@ -355,7 +283,7 @@ EOF
       logg -w 'RUNNING INSIDE HERDR; SKIPPING HERDR UPDATE. RUN <update-tools --herdr> OUTSIDE HERDR.'
     elif command -v herdr &>/dev/null; then
       logg -c 'herdr update --handoff' || logg -w 'UPDATE HERDR FAILED'
-      refresh_herdr_completions || logg -w 'UPDATE HERDR COMPLETIONS FAILED'
+      ((update_completions)) || refresh_herdr_completions || logg -w 'UPDATE HERDR COMPLETIONS FAILED'
     else
       logg -w 'HERDR NOT FOUND ON PATH; SKIPPING HERDR UPDATE'
     fi
@@ -371,13 +299,15 @@ EOF
     if [[ $OSTYPE == darwin* ]]; then
       logg -c 'brew upgrade fzf' || return 1
     else
-      logg -c 'git -C "$XDG_DATA_HOME/fzf" pull --ff-only && "$XDG_DATA_HOME/fzf/install" --bin --no-update-rc' || return 1
+      logg -c 'git -C "$XDG_DATA_HOME/fzf" pull --ff-only --no-autostash && "$XDG_DATA_HOME/fzf/install" --bin --no-update-rc' || return 1
     fi
   }
 
   ((update_nvim)) && {
     notify 'UPDATE NEOVIM PLUGINS'
-    logg -c "nvim --headless '+lua vim.pack.update(nil, { force = true })' '+qa'" || logg -w 'UPDATE NEOVIM PLUGINS FAILED'
+    if can_regenerate 'NEOVIM PLUGIN LOCKFILE' editors/nvim/nvim-pack-lock.json; then
+      logg -c "nvim --headless '+lua vim.pack.update(nil, { force = true })' '+qa'" || logg -w 'UPDATE NEOVIM PLUGINS FAILED'
+    fi
   }
 
   ((update_pi)) && {
@@ -429,15 +359,6 @@ EOF
     logg -c 'sudo tlmgr update --self --all' || logg -w 'UPDATE TEX LIVE FAILED'
   }
 
-  ((manage_nvim_git)) &&
-    commit_generated_changes 'NEOVIM PLUGIN LOCKFILE' 'chore(nvim): update plugin lockfile' "$nvim_was_dirty" \
-      editors/nvim/nvim-pack-lock.json
-  ((manage_completions_git)) &&
-    commit_generated_changes 'SHELL COMPLETIONS' 'chore(comps): update shell completions' "$completions_were_dirty" \
-      shells/bash/comps shells/zsh/comps
-
-  trap - EXIT
-  restore_dotfiles_changes || return 1
   return 0
 )
 

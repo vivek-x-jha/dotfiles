@@ -504,7 +504,7 @@ Update only TeX Live:
 update-tools --tex
 ```
 
-Use `update-tools --help` for all step flags and the `--icons-dir PATH` override. Neovim lockfile and managed completion changes are committed and pushed with their standard `chore` messages. Existing dotfiles changes are stashed and restored; a generated-file group that was already dirty is left uncommitted and restored unchanged.
+Use `update-tools --help` for all step flags and the `--icons-dir PATH` override. `update-tools` never stashes, stages, commits, or pushes dotfiles changes. Review the Neovim lockfile and Herdr completions with `git diff` and commit them manually if desired. Local changes to the lockfile skip the Neovim plugin update; edits to either Herdr completion skip regeneration of both.
 
 Typical manual update checks:
 
