@@ -93,6 +93,54 @@ local toggle = function(app)
   end
 end
 
+-- A floating iTerm panel can have keyboard focus while another app is frontmost.
+-- Let iTerm handle double-Command first; only hide a panel that stayed focused.
+do
+  local types = hs.eventtap.event.types
+  local down, firstUp, panelID, pending
+  local function focusedPanelID()
+    local w = hs.window.focusedWindow()
+    if not w or w:subrole() ~= 'AXSystemDialog' then return end
+    local app = w:application()
+    if app and app:bundleID() == 'com.googlecode.iterm2' then return w:id() end
+  end
+
+  local hidePanel = [[
+    tell application "iTerm2" to tell current window
+      if id is %d and is hotkey window then hide hotkey window
+    end tell
+  ]]
+  local function watchCommand(event)
+    local key = event:getType() == types.flagsChanged and event:getKeyCode()
+    if key ~= hs.keycodes.map.cmd and key ~= hs.keycodes.map.rightcmd then
+      down, firstUp, panelID = nil, nil, nil -- Don't count shortcuts or Command-clicks.
+      return false
+    end
+
+    local now, flags = event:timestamp() / 1e9, event:getFlags()
+    if flags:containExactly { 'cmd' } and not down then
+      if pending then pending:stop() end -- Don't hide a rapidly reopened panel.
+      down = now
+    elseif not down or now - down >= 0.3 or not flags:containExactly {} then
+      down, firstUp, panelID = nil, nil, nil
+    elseif not firstUp or down - firstUp >= 0.4 then
+      down, firstUp, panelID = nil, now, focusedPanelID()
+    else
+      local id = panelID
+      down, firstUp, panelID = nil, nil, nil
+      if id then
+        pending = hs.timer.doAfter(0.035, function()
+          if focusedPanelID() == id then hs.osascript.applescript(hidePanel:format(id)) end
+        end)
+      end
+    end
+    return false
+  end
+
+  local events = { types.flagsChanged, types.keyDown, types.leftMouseDown, types.rightMouseDown, types.otherMouseDown }
+  _G.itermFloatTap = hs.eventtap.new(events, watchCommand):start()
+end
+
 -- Mods
 local ctrl_alt = { 'ctrl', 'alt' }
 local ctrl_alt_cmd = { 'ctrl', 'alt', 'cmd' }

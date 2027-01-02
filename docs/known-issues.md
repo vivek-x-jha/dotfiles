@@ -34,6 +34,35 @@ Managed ledger for recurring bugs, regressions, environment quirks, and active w
 
 ## Active Issues
 
+## KI-2026-12-30-iterm-double-command — Post-mortem
+
+**Status:** Workaround active. User confirmed the fix on the physical keyboard.
+
+**Last verified:** 2026-12-31
+
+**Area:** iTerm2 3.7.11, `laptop-dev-hotkey`, Hammerspoon
+
+**Impact:** Double-tapping ⌘ opened the floating terminal but sometimes failed to hide it while typing in that same window. The first reliable workaround made hiding feel sluggish.
+
+**What we learned:** The exact cause of the native missed gesture is unknown. macOS could report WezTerm as frontmost while the iTerm2 panel had keyboard focus. Checking the frontmost app alone would miss that case. We also found that enumerating iTerm2 windows returned zero while `current window` correctly identified the panel. Increasing the native double-tap interval alone passed simulated tests but did not fix physical input. We called that first attempt fixed too early.
+
+**Fix:** [Hammerspoon](../apps/hammerspoon/init.lua) leaves native handling intact. After two bare Command taps, it waits 35 ms, rechecks the focused panel ID, then asks iTerm2 to **hide**, never toggle, the matching hotkey window. This avoids reopening a window the native shortcut already hid. Shortcuts and mouse clicks cancel the gesture.
+
+**Latency:** The initial fallback waited 450 ms before iTerm2's 250 ms fade. Reducing the wait to 35 ms and the fade to 40 ms cut measured fallback time from 772 ms to 125–129 ms, from second key release to hidden. Native hides took 47–68 ms after tuning. These were simulated samples, not guarantees. A 350 ms tap gap followed by a fast reopen exposed a mismatch between gesture intervals. Matching both at 400 ms fixed that test.
+
+**Local settings:** Only the Hammerspoon logic lives in the repo. To reproduce the timing on another Mac, set these iTerm2 preferences (seconds). The fade affects both opening and closing.
+
+```sh
+defaults write com.googlecode.iterm2 HotkeyTermAnimationDuration -float 0.04
+defaults write com.googlecode.iterm2 HotKeyDoubleTapMaxDelay -float 0.4
+```
+
+**Retest:** From WezTerm, double-tap ⌘ to open, type in the panel, then double-tap again to hide. Repeat with iTerm2 frontmost, both Command keys separately, and a slower double-tap followed by immediate reopen. Check that ⌘C and ⌘-click do not hide the panel. Require physical-keyboard confirmation, not just injected events.
+
+**Rollback:** On the original Mac, `sh ~/.local/state/hammerspoon/iterm-float-450ms.Oqyx59/restore.sh` restores the slower working fallback and removes the two timing overrides if unchanged. It does not remove the fallback. The script was tested against a copy with simulated preferences.
+
+**Exit criteria:** Retire the fallback only after native-only handling passes the physical retest in both focus states without missed hides or unexpected reopens.
+
 ## KI-2026-07-16-vscode-shared-home-directory
 
 **Status:** Workaround active.
