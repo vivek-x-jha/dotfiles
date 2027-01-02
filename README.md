@@ -420,7 +420,7 @@ Then verify:
 
 ## 🤖 AI Workflows
 
-Reusable prompt workflows live in [`docs/ai-workflows.md`](./docs/ai-workflows.md).
+Reusable prompt workflows live in [`docs/ai-workflows.md`](./docs/ai-workflows.md). `./bootstrap.sh --check` includes [offline agent grader calibration](./ai/evals/README.md) and Bash/Zsh update safety fixtures. It never launches an agent.
 
 Use them as slash-command style prompts in Codex, Claude, or another coding agent:
 

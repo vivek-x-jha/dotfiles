@@ -152,6 +152,7 @@ check_bootstrap() {
   check_path "$BOOTSTRAP_ROOT/themes/sourdiesel/tool.py"
   local toml_python
   toml_python="$(find_toml_python)"
+  check_cmd 'offline agent grader calibration' "$toml_python" "$BOOTSTRAP_ROOT/ai/evals/run.py"
   check_cmd 'SourDiesel color inventory' "$toml_python" "$BOOTSTRAP_ROOT/themes/sourdiesel/tool.py" check
   check_cmd 'SourDiesel color inventory tests' "$toml_python" -m unittest discover \
     -s "$BOOTSTRAP_ROOT/themes/sourdiesel" -p 'test_*.py'

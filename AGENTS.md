@@ -32,7 +32,9 @@ Personal dotfiles/bootstrap repo. Prefer source-of-truth files over generated or
 - Bootstrap sanity: `./bootstrap.sh --check` (includes isolated installer, profile, dependency/checkpoint, and idempotence fixtures)
 - Disposable Apple Silicon VM only: `BOOTSTRAP_ALLOW_VM_INSTALL=1 bootstrap/tests/macos-vm.sh`
 - Shell syntax: `bash -n bootstrap.sh`
-- Diff whitespace: `git diff --check`
+- Agent policy/workflows: `python3 ai/evals/run.py` calibrates graders offline; see `ai/evals/README.md` for opt-in agent trials. Never report calibration as an agent pass.
+- Update safety: `bootstrap/tests/update-tools.sh` (Bash and Zsh, disposable Git fixtures). Both checks run in `./bootstrap.sh --check`.
+- Diff hygiene only: `git diff --check` (also `git diff --cached --check` for staged edits)
 - Theme work: `python3 themes/sourdiesel/tool.py render && python3 themes/sourdiesel/tool.py check`
 - Major installed-state checks only when needed: `./bootstrap.sh --doctor`, `./bootstrap.sh -n`
 

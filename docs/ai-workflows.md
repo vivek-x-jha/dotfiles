@@ -7,7 +7,9 @@ Use this file as a prompt playbook for Codex, Claude, or another coding agent wh
 1. Open an AI coding session in `~/.dotfiles`.
 2. Paste one workflow prompt from this file.
 3. Let the agent run the listed checks.
-4. For changes, require `/update-branches` before finishing.
+4. Stop after validation and report the diff. Publishing is a separate, explicit user request (`/update-branches`), never an automatic follow-up.
+
+For agent policy and workflow changes, run the [offline grader checks](../ai/evals/README.md). They do not measure a live model.
 
 Example:
 
@@ -72,7 +74,7 @@ Goal: change bootstrap behavior safely.
 Prompt:
 
 ```text
-Implement the requested bootstrap change. Keep operations idempotent, preserve --dry-run by routing mutating shell actions through run where practical, keep workstation setup macOS-only, and update README.md and AGENTS.md if user-facing behavior changes. Validate with ./bootstrap.sh --check, bash -n bootstrap.sh, and git diff --check. If checks pass, run update branches.
+Implement the requested bootstrap change. Keep operations idempotent, preserve --dry-run by routing mutating shell actions through run where practical, keep workstation setup macOS-only, and update README.md and AGENTS.md if user-facing behavior changes. Validate with ./bootstrap.sh --check, bash -n bootstrap.sh, and git diff --check. Leave changes unstaged for review.
 ```
 
 Common checks:
@@ -85,12 +87,12 @@ git diff --check
 
 ## /nvim-update
 
-Goal: update Neovim plugins and commit the lockfile.
+Goal: update Neovim plugins and review the lockfile diff.
 
 Prompt:
 
 ```text
-Update Neovim plugins using the repo's vim.pack flow. Run the headless forced update if needed, inspect editors/nvim/nvim-pack-lock.json, verify relevant installed plugin revisions, run ./bootstrap.sh --check and git diff --check, then commit only the lockfile unless config changes are required. Run update branches if checks pass.
+Update Neovim plugins using the repo's vim.pack flow. Run the headless forced update if needed, inspect editors/nvim/nvim-pack-lock.json, verify relevant installed plugin revisions, run ./bootstrap.sh --check and git diff --check, then summarize the lockfile diff without staging or publishing.
 ```
 
 Useful command:
@@ -106,7 +108,7 @@ Goal: keep package manifests aligned with actual management source.
 Prompt:
 
 ```text
-Compare manifests/Brewfile* with Cargo and uv tools and actual command resolution on macOS. Identify tools managed by the wrong source, stale package entries, and duplicate providers. Patch only clear fixes, update docs when behavior changes, validate, and run update branches.
+Compare manifests/Brewfile* with Cargo and uv tools and actual command resolution on macOS. Identify tools managed by the wrong source, stale package entries, and duplicate providers. Patch only clear fixes, update docs when behavior changes, validate, and summarize the diff.
 ```
 
 Useful commands:
@@ -169,7 +171,6 @@ Use AI as a maintainer loop:
 ```text
 /sanity
 /review
-/update-branches
 ```
 
 Use AI as a focused implementer:
